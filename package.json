@@ -14,7 +14,9 @@
     "@sveltejs/kit": "^2.15.2",
     "@sveltejs/vite-plugin-svelte": "^5.1.1",
     "@types/node": "^22.10.2",
+    "@types/three": "^0.187.0",
     "autoprefixer": "^10.4.20",
+    "playwright-core": "^1.66.1",
     "postcss": "^8.4.49",
     "svelte": "^5.15.0",
     "svelte-check": "^4.1.1",
@@ -23,8 +25,6 @@
     "vite": "^6.0.5"
   },
   "dependencies": {
-    "clsx": "^2.1.1",
-    "lucide-svelte": "^0.468.0",
-    "tailwind-merge": "^2.5.5"
+    "three": "^0.187.0"
   }
 }

@@ -1,5 +1,3 @@
-import { Braces, Bug, Cloud, Puzzle, Server, Sparkles } from 'lucide-svelte';
-
 // All the site copy lives here so wording changes don't mean digging through components.
 
 export const links = {
@@ -7,7 +5,7 @@ export const links = {
   emailAddress: 'duffyadams55@gmail.com',
   github: 'https://github.com/DuffyAdams',
   linkedin: 'https://www.linkedin.com/in/duffyadams/',
-  resume: '/assets/Resume_5_22_26.pdf',
+  resume: '/assets/Duffy-Adams-Resume.pdf',
   resumeFileName: 'Duffy-Adams-Resume.pdf',
   terminal: '/terminal/index.html'
 };
@@ -23,9 +21,6 @@ export type Project = {
   githubHref?: string;
   preview?: string;
   previewPoster?: string;
-  previewFit?: 'cover' | 'contain';
-  previewDemo?: 'volume-scroller';
-  accent: string;
 };
 
 export const projects: Project[] = [
@@ -33,19 +28,18 @@ export const projects: Project[] = [
     title: 'FLEX',
     hook: "I've trained for over ten years and every workout app I tried was almost right. So I built the one I actually wanted to use.",
     description:
-      "A workout tracker for planning routines, logging sets fast, and seeing what's actually working. It works offline at the gym and syncs when you're back online. It's grown into a real app with its own site and a Pro plan.",
+      "Plan routines, log sets fast, and snap a photo of your plate to track what you eat. It works offline at the gym and syncs when you're back online. It started as two apps. I merged my food journal, FoodNotes, into it.",
     highlights: [
-      '1,273 built-in exercises, plus your own custom ones',
+      '1,216 built-in exercises, each shown by a 3D figure you can turn',
       'Offline-first logging with Dexie and IndexedDB, synced through Supabase',
-      'AI planner that turns your goals and schedule into an editable program',
-      'Built solo: design, web app, sync, subscriptions, tests, and docs'
+      'AI planner for programs, and calorie and macro estimates from a meal photo',
+      'Built solo, with 750+ unit tests plus Playwright checks before a release'
     ],
     tech: ['Svelte 5', 'TypeScript', 'Dexie.js', 'Supabase', 'OpenRouter', 'Capacitor', 'Playwright', 'PWA'],
     demoHref: 'https://flexapp.dev/',
     demoLabel: 'flexapp.dev',
     preview: '/assets/flex-project-preview-202609.mp4',
     previewPoster: '/assets/flex-project-preview-202609.jpg',
-    accent: 'linear-gradient(135deg, #dcfce7, #22c55e 50%, #111827)'
   },
   {
     title: 'San Diego Traffic Watch',
@@ -63,24 +57,6 @@ export const projects: Project[] = [
     githubHref: 'https://github.com/DuffyAdams/san-diego-traffic-watch',
     preview: '/assets/traffic-project-preview-202609.mp4',
     previewPoster: '/assets/traffic-project-preview-202609.jpg',
-    accent: 'linear-gradient(135deg, #bae6fd, #38bdf8 48%, #0f172a)'
-  },
-  {
-    title: 'FoodNotes',
-    hook: 'A food journal where logging a meal is just taking a picture of it.',
-    description:
-      'Snap your plate and it saves right away, even with no signal. The calorie and macro estimate fills in on its own, and you can fix anything it gets wrong.',
-    highlights: [
-      'Meals save to IndexedDB first, then sync to Supabase in the background',
-      'Private photo storage locked down per account with row-level security',
-      'MyPantry for foods you eat all the time, plus searchable history and insights'
-    ],
-    tech: ['Svelte 5', 'TypeScript', 'Dexie.js', 'Supabase', 'OpenRouter', 'PWA'],
-    demoHref: 'https://foodnotes.dev/',
-    demoLabel: 'foodnotes.dev',
-    preview: '/assets/foodnotes-project-preview-202609.mp4',
-    previewPoster: '/assets/foodnotes-project-preview-202609.jpg',
-    accent: 'linear-gradient(135deg, #f5efe3, #a9b99d 50%, #536c52)'
   },
   {
     title: 'DialDev',
@@ -97,7 +73,6 @@ export const projects: Project[] = [
     demoLabel: 'Download for Mac',
     githubHref: 'https://github.com/DuffyAdams/DialDev',
     preview: '/assets/dialdev-overview-202610.jpg',
-    accent: 'linear-gradient(135deg, #e2e8f0, #94a3b8 50%, #1e293b)'
   }
 ];
 
@@ -111,6 +86,11 @@ export type SideProject = {
 };
 
 export const sideProjects: SideProject[] = [
+  {
+    title: 'ADE',
+    kind: 'Mac app',
+    blurb: "My own app for directing Claude and Codex agents, with a diff for every change and one-click undo. It's the one on the laptop at the top of this page."
+  },
   {
     title: 'SDSU RateMyProfessors',
     kind: 'Chrome extension',
@@ -154,37 +134,31 @@ export const languages = ['Python', 'JavaScript', 'TypeScript', 'Java', 'C++', '
 export const skillGroups = [
   {
     title: 'Frontend',
-    icon: Braces,
     note: 'Most of my web apps are Svelte. Some are React.',
     skills: ['Svelte', 'React', 'TypeScript', 'Tailwind', 'HTML/CSS', 'PWAs']
   },
   {
     title: 'Backend & data',
-    icon: Server,
     note: 'APIs, scrapers, sync, and the databases behind them.',
     skills: ['Python', 'Flask', 'Node/Express', 'REST APIs', 'SQLite', 'Supabase/Postgres']
   },
   {
-    title: 'AI in apps',
-    icon: Sparkles,
+    title: 'AI and agents',
     note: 'Only where it actually helps: incident summaries, meal photos, workout plans.',
-    skills: ['OpenRouter', 'LLM summaries', 'Vision models', 'Structured output']
+    skills: ['Claude and GPT coding agents', 'Claude Agent SDK', 'OpenRouter', 'Vision models', 'Model evaluation']
   },
   {
     title: 'Desktop & extensions',
-    icon: Puzzle,
     note: 'Little tools that live outside a browser tab, or inside one.',
     skills: ['Tauri', 'Rust', 'Electron', 'Chrome extensions']
   },
   {
     title: 'Servers & deploys',
-    icon: Cloud,
     note: 'I deploy and look after my own apps.',
     skills: ['Linux', 'NGINX', 'Docker', 'systemd', 'SSH', 'Proxmox']
   },
   {
     title: 'Testing & tickets',
-    icon: Bug,
     note: 'The day job, and a habit in my side projects too.',
     skills: ['Playwright', 'Unit tests', 'Debugging', 'Jira', 'ServiceNow', 'Git']
   }
@@ -209,7 +183,10 @@ export const jobs: Job[] = [
     current: true,
     summary:
       'In September I moved from the field side over to the QA team. Same company, different side of the work, and a lot more time hunting bugs on purpose.',
-    bullets: []
+    bullets: [
+      'I test The ENFORCER, the call control, recording, and investigations platform ICSolutions makes for correctional facilities.',
+      'I also test the public ICSolutions websites, plus the internal sites and tools our teams use.'
+    ]
   },
   {
     role: 'Site Administrator',

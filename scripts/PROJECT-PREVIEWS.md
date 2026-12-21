@@ -21,7 +21,6 @@ Start the same local demo servers described in `APP-SHOWCASES.md` and `FLEX-SHOW
 ```sh
 MEDIA_TOOLS_SOURCE=/path/to/FLEX-app node scripts/capture-project-previews.mjs
 MEDIA_TOOLS_SOURCE=/path/to/FLEX-app node scripts/render-project-previews.mjs
-MEDIA_TOOLS_SOURCE=/path/to/FLEX-app node scripts/check-project-previews.mjs
 ```
 
 The tools reuse FLEX's installed Playwright, ffmpeg-static, and Sharp; Google Chrome is required. The regression check needs the portfolio running at `http://127.0.0.1:5176` (override with `PORTFOLIO_URL`). It checks idle posters, hover playback, leave/reset, rapid hover cancellation, keyboard activation, touch toggling, offscreen stopping, and slow media loads.

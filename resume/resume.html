@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Duffy Adams - Full-Stack Engineer</title>
+<meta name="author" content="Duffy Adams">
+<style>
+  @font-face { font-family: "Source Sans 3"; font-weight: 400; src: url(fonts/SourceSans3-400.ttf); }
+  @font-face { font-family: "Source Sans 3"; font-weight: 600; src: url(fonts/SourceSans3-600.ttf); }
+  @font-face { font-family: "Source Sans 3"; font-weight: 700; src: url(fonts/SourceSans3-700.ttf); }
+  @page { size: Letter; margin: 0.5in 0.6in; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font: 400 9.8pt/1.33 "Source Sans 3", sans-serif; color: #1b1b1b; font-variant-ligatures: none; }
+  a { color: inherit; text-decoration: none; }
+  header { text-align: center; }
+  h1 { font-size: 23pt; font-weight: 700; line-height: 1.05; }
+  .contact { margin-top: 3pt; }
+  h2 { font-size: 11.2pt; font-weight: 700; color: #a8461c; border-bottom: 0.75pt solid #c9c3bd; margin: 9pt 0 3.5pt; padding-bottom: 1pt; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12pt; }
+  h3 { font-size: 10.2pt; font-weight: 700; }
+  h3 span { font-weight: 400; color: #4a4a4a; font-size: 9.4pt; }
+  .right { white-space: nowrap; color: #4a4a4a; }
+  .item { margin-top: 4.5pt; break-inside: avoid; }
+  h2 + .item { margin-top: 0; }
+  ul { list-style: none; }
+  li { position: relative; padding-left: 10pt; margin-top: 0.8pt; }
+  li::before { content: "•"; position: absolute; left: 1.5pt; color: #a8461c; }
+  .skills p { margin-top: 0.6pt; }
+  b { font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Duffy Adams</h1>
+  <p class="contact">Full-Stack Engineer | Chula Vista, CA | (619) 565-5546 | <a href="mailto:DuffyAdams55@gmail.com">DuffyAdams55@gmail.com</a><br>
+  <a href="https://duffyadams.com">duffyadams.com</a> | <a href="https://github.com/DuffyAdams">github.com/DuffyAdams</a> | <a href="https://www.linkedin.com/in/duffyadams/">linkedin.com/in/duffyadams</a></p>
+</header>
+
+<h2>Summary</h2>
+<p>Full-stack engineer and SDSU computer science graduate who designs, builds, and runs complete web apps. Builds with AI coding agents, checks their work with a QA engineer's habits, and switches models as new benchmarks and real-world tests come in.</p>
+
+<h2>Skills</h2>
+<div class="skills">
+  <p><b>Languages:</b> Python, JavaScript, TypeScript, Java, C++, SQL, HTML, CSS</p>
+  <p><b>Frontend:</b> Svelte, React, Tailwind CSS, responsive design, offline-first web apps</p>
+  <p><b>Backend and data:</b> Flask, Node.js, REST APIs, Supabase (Postgres), SQLite</p>
+  <p><b>Agentic engineering:</b> Claude and GPT coding agents, Claude Agent SDK, OpenRouter, structured output, model evaluation</p>
+  <p><b>Testing and systems:</b> Playwright, unit testing, Jira, ServiceNow, Git, Linux, Docker, NGINX, systemd, Proxmox, VMware</p>
+</div>
+
+<h2>Projects</h2>
+<div class="item">
+  <div class="row"><h3>FLEX <span>| Svelte 5, TypeScript, Supabase, Dexie.js, OpenRouter, Playwright</span></h3><a class="right" href="https://flexapp.dev">flexapp.dev</a></div>
+  <ul>
+    <li>Designed, built, and launched an offline-first workout and nutrition tracker as a solo developer, with free and Pro plans.</li>
+    <li>Built local-first storage with conflict-aware sync to Postgres, using row-level security to keep each account's data private.</li>
+    <li>Added an AI planner that turns a person's goals, schedule, and equipment into an editable training program.</li>
+    <li>Merged a second solo app, FoodNotes, into FLEX to estimate calories and macros from a meal photo.</li>
+    <li>Built a test lab that compares up to six AI models on the same meals for accuracy and cost.</li>
+    <li>Wrote release checks that run type checks, 750+ unit tests, and Playwright browser tests before a build ships.</li>
+  </ul>
+</div>
+<div class="item">
+  <div class="row"><h3>San Diego Traffic Watch <span>| Python, Flask, Svelte 5, SQLite, MapLibre</span></h3><a class="right" href="https://traffic-app.duffyadams.com">traffic-app.duffyadams.com</a></div>
+  <ul>
+    <li>Built a live map and feed of CHP, police, and fire incidents across San Diego County, refreshed every 15 seconds.</li>
+    <li>Used an LLM to turn CHP dispatch codes into plain-English summaries, with token and cost tracking.</li>
+    <li>Deployed and maintained on a Linux VPS with NGINX and systemd.</li>
+  </ul>
+</div>
+<div class="item">
+  <div class="row"><h3>ADE <span>| Electron, Svelte 5, TypeScript, Claude Agent SDK</span></h3><span class="right">Mac app</span></div>
+  <ul>
+    <li>Built a desktop app for running Claude and Codex agents side by side on one codebase, with approval for risky commands, a diff for every change, and one-click rollback.</li>
+  </ul>
+</div>
+<div class="item">
+  <div class="row"><h3>DialDev <span>| Electron, React, TypeScript, SIP</span></h3><a class="right" href="https://github.com/DuffyAdams/DialDev">github.com/DuffyAdams/DialDev</a></div>
+  <ul>
+    <li>Built a softphone for testing phone systems, with a timestamped log of call signaling, keypad tones, and live transcripts.</li>
+  </ul>
+</div>
+
+<h2>Experience</h2>
+<div class="item">
+  <div class="row"><h3>ICSolutions <span>| Associate QA Engineer</span></h3><span class="right">San Diego, CA | September 2026 – Present</span></div>
+  <ul>
+    <li>Test The ENFORCER, the company's call control, recording, and investigations platform for correctional facilities.</li>
+    <li>Test ICSolutions' public websites, along with the internal websites and tools its teams use.</li>
+  </ul>
+</div>
+<div class="item">
+  <div class="row"><h3>ICSolutions <span>| Site Administrator</span></h3><span class="right">San Diego, CA | December 2021 – September 2026</span></div>
+  <ul>
+    <li>Led a facility-wide tablet rollout covering setup, staff training, issue tracking, and support, helping significantly grow communication revenue.</li>
+    <li>Served as the primary technical contact for a correctional facility's phones, tablets, kiosks, and network-connected hardware.</li>
+    <li>Diagnosed hardware, software, account, and connectivity issues with support teams, facility staff, and investigators.</li>
+  </ul>
+</div>
+<div class="item">
+  <div class="row"><h3>Chick-fil-A <span>| Supervisor</span></h3><span class="right">Chula Vista, CA | August 2015 – August 2021</span></div>
+  <ul><li>Ran daily operations, scheduling, and training for a team of 15+ employees.</li></ul>
+</div>
+
+<h2>Education</h2>
+<div class="row"><p><b>San Diego State University</b> | B.S. Computer Science</p><span class="right">May 2026</span></div>
+<div class="row"><p><b>Southwestern College</b> | A.S. Computer Science</p><span class="right">May 2024</span></div>
+</body>
+</html>

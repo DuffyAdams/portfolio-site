@@ -3,239 +3,78 @@
 @tailwind utilities;
 
 @font-face {
-  font-family: InterVariable;
-  src: url('https://rsms.me/inter/font-files/InterVariable.woff2') format('woff2');
+  font-family: Overpass;
+  src: url('/fonts/overpass.woff2') format('woff2');
   font-display: swap;
-  font-weight: 100 900;
+  font-weight: 300 900;
 }
 
+/* The page is one evening: lavender sky at the top, night by the end. */
 :root {
-  color-scheme: light;
-  --background: 38 55% 96%;
-  --foreground: 24 26% 19%;
-  --muted: 34 38% 90%;
-  --muted-foreground: 24 14% 40%;
-  --card: 40 60% 99%;
-  --card-foreground: 24 26% 19%;
-  --border: 30 28% 83%;
-  --primary: 18 48% 36%;
-  --primary-foreground: 40 60% 99%;
-  --accent: 22 57% 48%;
-  --accent-foreground: 40 60% 99%;
-}
-
-.dark {
   color-scheme: dark;
-  --background: 24 18% 9%;
-  --foreground: 36 35% 94%;
-  --muted: 24 14% 16%;
-  --muted-foreground: 30 15% 71%;
-  --card: 24 16% 12%;
-  --card-foreground: 36 35% 94%;
-  --border: 24 13% 24%;
-  --primary: 27 65% 73%;
-  --primary-foreground: 24 26% 14%;
-  --accent: 27 65% 66%;
-  --accent-foreground: 24 26% 14%;
+  --ink: #231d38;
+  --night: #17152a;
+  --dusk: #2b2446;
+  --paper: #fff4e6;
+  --soft: #cfc3d6;
+  --line: rgb(255 244 230 / 0.16);
+  --sun: #ffb066;
+  --sign: #0b6b45;
+  --gutter: clamp(1.25rem, 5vw, 5rem);
 }
 
-* {
-  box-sizing: border-box;
-}
-
-html {
-  scroll-behavior: smooth;
-}
-
-/* Change palettes in one paint, without animating every themed descendant. */
-html.theme-changing,
-html.theme-changing *,
-html.theme-changing *::before,
-html.theme-changing *::after {
-  transition: none !important;
-}
+html { background: var(--night); }
 
 body {
   margin: 0;
   min-width: 320px;
-  background:
-    radial-gradient(circle at top left, hsl(28 75% 85% / 0.38), transparent 36rem),
-    radial-gradient(circle at 85% 12%, hsl(40 65% 87% / 0.3), transparent 28rem),
-    hsl(var(--background));
-  color: hsl(var(--foreground));
-  font-family: InterVariable, Inter, ui-sans-serif, system-ui, sans-serif;
-  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
-  letter-spacing: 0;
-  transition:
-    background-color 420ms ease,
-    color 420ms ease;
+  background: var(--night);
+  color: var(--paper);
+  font-family: Overpass, ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.6;
 }
 
-.dark body {
-  background:
-    radial-gradient(circle at 18% 0%, hsl(24 60% 35% / 0.15), transparent 30rem),
-    hsl(var(--background));
+h1, h2, h3 { text-wrap: balance; letter-spacing: -0.02em; font-weight: 800; line-height: 1.05; }
+p { text-wrap: pretty; }
+::selection { background: var(--sun); color: var(--ink); }
+:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; border-radius: 0.4rem; }
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.9rem;
+  padding: 0.3rem 1.2rem 0.15rem;
+  border-radius: 0.6rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+  line-height: 1.2;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.button:hover { background: #3a3059; }
+.button.sun { background: var(--sun); color: var(--ink); }
+.button.sun:hover { background: #ffc68f; }
+.button.quiet { background: rgb(255 244 230 / 0.12); color: var(--paper); }
+.button.quiet:hover { background: rgb(255 244 230 / 0.22); }
+
+.wrap { width: min(100%, 78rem); margin-inline: auto; padding-inline: var(--gutter); }
+
+/* A freeway guide sign, set in Overpass, which is drawn from the real highway lettering. */
+.sign {
+  display: inline-block;
+  padding: 0.62em 0.85em 0.42em;
+  border-radius: 0.42em;
+  background: var(--sign);
+  color: #fff;
+  box-shadow: inset 0 0 0 0.09em var(--sign), inset 0 0 0 0.17em #fff;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  line-height: 1.08;
 }
 
-::selection {
-  background: hsl(var(--accent) / 0.18);
-}
-
-:focus-visible {
-  outline: 3px solid hsl(var(--accent) / 0.5);
-  outline-offset: 4px;
-}
-
-@layer components {
-  .section-shell {
-    @apply mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10;
-  }
-
-  .surface {
-    @apply border border-border bg-card text-card-foreground shadow-soft shadow-orange-950/10 transition-all duration-300 dark:shadow-black/30;
-  }
-
-  .pill {
-    @apply inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm font-medium text-muted-foreground shadow-sm;
-  }
-
-  .button-base {
-    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition duration-300 ease-out hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4;
-  }
-
-  .button-primary {
-    @apply button-base bg-primary text-primary-foreground shadow-lg shadow-orange-950/15 hover:shadow-xl dark:shadow-black/30;
-  }
-
-  .button-secondary {
-    @apply button-base border border-border bg-card text-foreground hover:border-foreground/20 hover:bg-muted;
-  }
-
-  .link-quiet {
-    @apply text-muted-foreground transition-colors hover:text-foreground;
-  }
-}
-
-/* Content is visible by default; the reveal action progressively adds motion. */
-main {
-  overflow-x: clip;
-}
-
-section[id] {
-  scroll-margin-top: 7rem;
-}
-
-.hero-orbit {
-  animation: orbit 9s ease-in-out infinite alternate;
-}
-
-.float-soft {
-  animation: float-soft 5.5s ease-in-out infinite;
-}
-
-.iphone-shell {
-  background:
-    linear-gradient(145deg, hsl(0 0% 100% / 0.95), hsl(220 18% 88% / 0.92) 38%, hsl(220 14% 82% / 0.98) 100%);
-  box-shadow:
-    0 1px 0 hsl(0 0% 100% / 0.9),
-    -14px 24px 42px -30px hsl(220 34% 8% / 0.5),
-    18px 32px 64px -40px hsl(220 34% 8% / 0.42),
-    inset 0 0 0 1px hsl(220 18% 100% / 0.5),
-    inset 1px 1px 0 hsl(0 0% 100% / 0.88),
-    inset -4px -8px 14px hsl(220 34% 8% / 0.11),
-    inset -1px 0 0 hsl(220 18% 48% / 0.2);
-  overflow: hidden;
-}
-
-.iphone-shell::before {
-  content: '';
-  pointer-events: none;
-  position: absolute;
-  inset: 0.3rem;
-  border-radius: 2.8rem;
-  background:
-    linear-gradient(180deg, hsl(0 0% 100% / 0.55), transparent 18%, transparent 82%, hsl(220 18% 12% / 0.08)),
-    linear-gradient(90deg, hsl(220 18% 100% / 0.18), transparent 16%, transparent 84%, hsl(220 34% 8% / 0.08));
-  box-shadow:
-    inset 0 0 0 1px hsl(220 18% 100% / 0.26),
-    inset 0 0 0 1.5px hsl(220 34% 8% / 0.05);
-  transform: translateZ(8px);
-}
-
-.iphone-shell::after {
-  content: '';
-  pointer-events: none;
-  position: absolute;
-  inset: 0.55rem;
-  border-radius: 2.65rem;
-  background:
-    linear-gradient(125deg, hsl(0 0% 100% / 0.32), transparent 32%),
-    radial-gradient(circle at top right, hsl(0 0% 100% / 0.18), transparent 34%);
-  mix-blend-mode: screen;
-  transform: translateZ(18px);
-}
-
-.iphone-screen {
-  box-shadow:
-    inset 0 0 0 1px hsl(0 0% 100% / 0.38),
-    inset 0 16px 24px hsl(220 34% 8% / 0.06),
-    inset 0 -12px 18px hsl(220 34% 8% / 0.12);
-  transform: translateZ(12px);
-}
-
-.dark .iphone-shell {
-  background:
-    linear-gradient(145deg, hsl(220 14% 19%), hsl(220 12% 11%) 42%, hsl(220 16% 8%) 100%);
-  box-shadow:
-    0 1px 0 hsl(0 0% 100% / 0.08),
-    -14px 24px 46px -30px hsl(0 0% 0% / 0.68),
-    18px 34px 70px -42px hsl(0 0% 0% / 0.62),
-    inset 0 0 0 1px hsl(0 0% 100% / 0.06),
-    inset 1px 1px 0 hsl(0 0% 100% / 0.16),
-    inset -5px -9px 16px hsl(0 0% 0% / 0.46),
-    inset -1px 0 0 hsl(220 18% 58% / 0.16);
-}
-
-.dark .iphone-shell::before {
-  background:
-    linear-gradient(180deg, hsl(0 0% 100% / 0.1), transparent 16%, transparent 84%, hsl(0 0% 0% / 0.24)),
-    linear-gradient(90deg, hsl(0 0% 100% / 0.08), transparent 14%, transparent 86%, hsl(0 0% 0% / 0.22));
-  box-shadow:
-    inset 0 0 0 1px hsl(0 0% 100% / 0.08),
-    inset 0 0 0 1.5px hsl(0 0% 0% / 0.3);
-}
-
-@keyframes orbit {
-  from {
-    transform: translate3d(-10px, 8px, 0) rotate(-2deg);
-  }
-  to {
-    transform: translate3d(16px, -14px, 0) rotate(3deg);
-  }
-}
-
-@keyframes float-soft {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-10px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-
-  .reveal {
-    opacity: 1;
-    transform: none;
-  }
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
 }
