@@ -94,7 +94,7 @@ chunks = {'city': (city.downtown(), 4096), 'fore': (city.coronado(), 4096)}
 lap, screen = city.laptop(); chunks['laptop'] = (lap, 2048)
 br, path = city.bridge(); chunks['bridge'] = (br, 2048)
 beach, campus, phone, stands, wires, glass = stops.build(); chunks['beach'] = (beach, 3072); chunks['campus'] = (campus, 3072)
-props = {'palm': city.palm(), 'tree': city.tree(), 'palm0': city.palm(0), 'palm2': city.palm(2), 'tree0': city.tree(0), 'tree2': city.tree(2), 'boat': city.boat(), 'sail': city.sail(), 'person': city.person(), 'car': city.car(), 'plane': city.plane()}
+props = {'palm': city.palm(), 'tree': city.tree(), 'palm0': city.palm(0), 'palm2': city.palm(2), 'tree0': city.tree(0), 'tree2': city.tree(2), 'boat': city.boat(), 'sail': city.sail(), 'person': city.person(), 'car': city.car(), 'car0': city.car0(), 'ferry': city.ferry(), 'plane': city.plane()}
 objs = {k: mesh(g, mat, g.pack(s)) for k, (g, s) in chunks.items()}
 
 meshes = {}
@@ -113,7 +113,7 @@ wmat = bpy.data.materials.new('water'); wmat.use_nodes = True; wmat.node_tree.no
 wm.materials.append(wmat); wo = bpy.data.objects.new('water', wm); sc.collection.objects.link(wo)
 # ---- lamps: watts, colour and radius of the real light behind each kind (None is only a glow in the browser)
 WARM = (1, .62, .30)
-KINDS = {0: (22, WARM, .06), 1: None, 2: (20, (1, .84, .64), .06), 3: (150, (1, .85, .62), .5), 4: None, 5: (30, (1, .66, .36), .12), 6: (60, (1, .82, .6), .3), 7: (9, WARM, .05), 8: (9, (1, .86, .68), .05), 9: (130, (1, .95, .86), .4)}
+KINDS = {0: (22, WARM, .06), 1: None, 2: (20, (1, .84, .64), .06), 3: (150, (1, .85, .62), .5), 4: None, 5: (30, (1, .66, .36), .12), 6: (60, (1, .82, .6), .3), 7: (9, WARM, .05), 8: (9, (1, .86, .68), .05), 9: (130, (1, .95, .86), .4), 10: None, 11: None, 12: (14, (1, .7, .42), .08), 13: (22, WARM, .06), 14: None, 15: None}
 lights = []
 for k, spec in KINDS.items():
     if not spec: continue
@@ -220,7 +220,8 @@ meta['bridge'] = [r((x, z, -y)) + r((nx, -ny)) for x, y, z, nx, ny in path]
 meta['screen'] = [r((x, z, -y)) for x, y, z in screen]
 flat = lambda p: r((p[0], p[2], -p[1]))
 meta['phone'] = [flat(p) for p in phone]; meta['stands'] = {k: flat(p) for k, p in stands.items()}; meta['wires'] = [[flat(p) for p in w] for w in wires]
-meta['lamps'] = [flat(p) + [p[3]] for p in city.lamps if p[3] not in (3, 5, 6)]
+meta['lamps'] = [flat(p) + [p[3]] for p in city.lamps if p[3] not in (3, 5, 6, 12, 13)]
+meta['lcd'] = [flat(p) for p in stops.lcd]
 meta['nightRange'] = NIGHT_RANGE
 meta['sun'] = r((SUN[0], SUN[2], -SUN[1])); meta['range'] = RANGE
 for name, m, b in (('city', meta, buf), ('stops', more, rest)):

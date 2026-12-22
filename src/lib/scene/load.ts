@@ -23,6 +23,8 @@ export type CityMeta = {
   phone: number[][];
   /** where each FLEX figure stands */
   stands: Record<string, [number, number, number]>;
+  /** corners of the payphone's display, same order */
+  lcd: number[][];
   /** phone wires into the DialDev booth */
   wires: number[][][];
   /** x, y, z, kind */

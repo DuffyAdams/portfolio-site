@@ -8,8 +8,11 @@ from mathutils.geometry import tessellate_polygon
 FLAT, GLASS, PUNCH, RIBBON, CONDO, HOUSE, GLOW = range(7)
 # Surfaces with their own texture in the shader. Any plain face in one of these colours gets it automatically.
 LAWN, SAND, ROAD, WOOD, TILE, PAVE = range(7, 13)
+# FLOOD is lit from below after dark, SIGN is glossy enamel that glows a little.
+FLOOD, SIGN = 13, 14
 SURFACE = {'#7d9150': LAWN, '#ecd6ac': SAND, '#cbb08a': SAND, '#5a5a60': ROAD, '#66666b': ROAD, '#c9bfae': PAVE, '#d9cdb8': PAVE, '#e6dac5': PAVE, '#d8c9b0': PAVE, '#dccbb0': PAVE, '#c9bda6': PAVE}
 SURFACE |= dict.fromkeys(['#c79a68', '#bd8f5e', '#cfa575', '#b98a5b', '#b08a62', '#a67f58', '#b9936a', '#b59d80', '#c8b496', '#a87c50', '#9a7350'], WOOD)
+SURFACE |= dict.fromkeys(['#b9c0c2', '#5e8f7e', '#4f7f70', '#7fd0a8', '#fbf7ed'], FLOOD)
 SURFACE |= dict.fromkeys(['#b5654a', '#a85a42', '#c1765a', '#7d6a60', '#8b7f74', '#b4473a', '#b9573d'], TILE)
 
 

@@ -8,14 +8,18 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
+import { createFerry } from './ferry';
 import { createCrowd, createGulls, createWalkers, DETAIL, MIRROR, tiles } from './crowd';
 import { bakedFragment, bakedVertex, gullFragment, gullVertex, lensFragment, paneFragment, propFragment, propVertex, skyFragment, surfFragment, surfVertex, waterFragment, waterVertex } from './glsl';
 import { createGrain } from './grain';
 import { loadFigures } from './figures';
 import { createFireworks, createLamps } from './glow';
 import { loadCity } from './load';
+import { createMaps } from './maps';
 import { createScreen } from './screen';
 import { createSignals } from './signals';
+import { createBeams, createStreets } from './streets';
+import { createTerrain, suburbLights } from './terrain';
 import { createTraffic } from './traffic';
 
 type Shot = { at: [number, number, number]; look: [number, number, number]; fov: number; shift: [x: number, y: number]; tall: [x: number, y: number]; focus: number; blur: number; night?: number; hop?: number };
@@ -43,7 +47,7 @@ export const shots: Shot[] = [
 const FLEX = 5, CALL = 7, PIER = 11;
 const close: Shot = { at: [2.42, 2.75, 35.0], look: [3.5, 1.9, 27.6], fov: 34, shift: [0.175, 0], tall: [0, 0.2], focus: 0.5, blur: 0.25 };
 
-export type World = { loaded: Promise<unknown>; setProgress(p: number): void; setVisible(v: boolean): void; dispose(): void; debug(p: number, time?: number): { triangles: number; calls: number } };
+export type World = { loaded: Promise<unknown>; setProgress(p: number): void; setVisible(v: boolean): void; dispose(): void; lighten(): void; debug(p: number, time?: number): { triangles: number; calls: number } };
 
 export async function createWorld(canvas: HTMLCanvasElement, options: { small: boolean; reduced: boolean; onReady(): void }): Promise<World> {
   const { small, reduced } = options;
@@ -68,21 +72,25 @@ export async function createWorld(canvas: HTMLCanvasElement, options: { small: b
   const scene = new Scene();
   const camera = new PerspectiveCamera(32, 1, 0.25, 1500); camera.layers.enable(DETAIL);
   const uSun = { value: new Vector3(...meta.sun) }, uTime = { value: 0 }, uNight = { value: 0 }, uPixels = { value: 1000 };
-  const sky = { uSun, uTime, uNight };
   const track: { dispose(): void }[] = [];
   const keep = <T extends { dispose(): void }>(x: T) => { track.push(x); return x; };
+  const maps = keep(createMaps(renderer, small)), grain = { value: keep(createGrain(small ? 2 : 4)) };
+  const sky = {
+    uSun, uTime, uNight, uPixels, uGrain: grain, uClouds: { value: maps.clouds }, uWaves: { value: maps.waves }, uMoon: { value: new Vector3(0.958, 0.232, 0.052).normalize() },
+    uFine: { value: 1 }, uFlash: { value: new Color(0, 0, 0) }, uFlashAt: { value: new Vector3(0, 20, -20) }, uShoot: { value: 0 }, uShootA: { value: new Vector3() }, uShootB: { value: new Vector3() }
+  };
 
   const black = keep(new DataTexture(new Uint8Array(4), 1, 1)); black.needsUpdate = true;
-  const grain = { value: keep(createGrain(small ? 2 : 4)) }, baked: Record<string, ShaderMaterial> = {};
+  const baked: Record<string, ShaderMaterial> = {};
   const addChunk = (name: string, geometry: BufferGeometry, lightmap: Texture) => {
-    const material = keep(new ShaderMaterial({ vertexShader: bakedVertex, fragmentShader: bakedFragment, uniforms: { ...sky, uGrain: grain, uLight: { value: lightmap }, uRange: { value: meta.range }, uLamps: { value: black as Texture }, uLampRange: { value: meta.nightRange } } }));
+    const material = keep(new ShaderMaterial({ vertexShader: bakedVertex, fragmentShader: bakedFragment, defines: { ...(small ? {} : { FINE: 1 }), ...(name === 'city' ? { CROWNS: 1 } : later.includes(name) ? { LETTERS: 1 } : {}) }, uniforms: { ...sky, uLight: { value: lightmap }, uRange: { value: meta.range }, uLamps: { value: black as Texture }, uLampRange: { value: meta.nightRange } } }));
     for (const tile of tiles(geometry, name === 'city' || name === 'fore' ? 90 : 150)) scene.add(new Mesh(keep(tile), material));
     baked[name] = material;
   };
   names.forEach((name, i) => addChunk(name, chunks[name], keep(lights[i])));
 
   // ---- props
-  const propMaterial = (sway = 0, wrap = 0.1, walk = 0) => keep(new ShaderMaterial({ vertexShader: propVertex, fragmentShader: propFragment, side: DoubleSide, uniforms: { ...sky, uSway: { value: sway }, uWalk: { value: walk }, uWrap: { value: wrap } } }));
+  const propMaterial = (sway = 0, wrap = 0.1, walk = 0, leaf = 0) => keep(new ShaderMaterial({ vertexShader: propVertex, fragmentShader: propFragment, side: DoubleSide, uniforms: { ...sky, uSway: { value: sway }, uWalk: { value: walk }, uWrap: { value: wrap }, uLeaf: { value: small ? 0 : leaf } } })); // see lighten()
   const dummy = new Object3D();
   const instances = (geometry: BufferGeometry, rows: number[][], material: ShaderMaterial, tints: string[], spin = false) => {
     const g = geometry.clone(), mesh = new InstancedMesh(keep(g), material, rows.length), tint = new Float32Array(rows.length * 4), lamp = new Float32Array(rows.length), color = new Color();
@@ -92,10 +100,10 @@ export async function createWorld(canvas: HTMLCanvasElement, options: { small: b
     });
     g.setAttribute('aTint', new InstancedBufferAttribute(tint, 4)); g.setAttribute('aLamp', new InstancedBufferAttribute(lamp, 1)); mesh.frustumCulled = false; scene.add(mesh); return mesh;
   };
-  const near = small ? 26 : 44, mid = small ? 60 : 100, flat = propMaterial(0, 0.15);
+  const leafy = [propMaterial(0.028, 0.35, 0, 0.7), propMaterial(0.012, 0.3, 0, 1)], near = small ? 26 : 44, mid = small ? 60 : 100, flat = propMaterial(0, 0.15);
   const crowds = [
-    createCrowd(scene, [{ geometry: props.palm2, until: near }, { geometry: props.palm, until: mid }, { geometry: props.palm0, until: Infinity }], meta.palms, propMaterial(0.028, 0.35), { tints: ['#fff'], spin: true, radius: 2.4, mirror: props.palm0 }),
-    createCrowd(scene, [{ geometry: props.tree2, until: near }, { geometry: props.tree, until: mid }, { geometry: props.tree0, until: Infinity }], meta.trees, propMaterial(0, 0.3), { tints: ['#fff'], spin: true, radius: 1.6, mirror: props.tree0 }),
+    createCrowd(scene, [{ geometry: props.palm2, until: near }, { geometry: props.palm, until: mid }, { geometry: props.palm0, until: Infinity }], meta.palms, leafy[0], { tints: ['#fff'], spin: true, radius: 2.4, mirror: props.palm0 }),
+    createCrowd(scene, [{ geometry: props.tree2, until: near }, { geometry: props.tree, until: mid }, { geometry: props.tree0, until: Infinity }], meta.trees, leafy[1], { tints: ['#fff'], spin: true, radius: 1.6, mirror: props.tree0 }),
     createCrowd(scene, [{ geometry: props.person, until: 80 }], meta.people, propMaterial(), { tints: ['#e0703c', '#f3ead9', '#4c7a94', '#d9a441', '#8b2d27'], radius: 0.4 }),
     createCrowd(scene, [{ geometry: props.car, until: 100 }], meta.cars, flat, { tints: ['#f3f1ec', '#d8d9db', '#2d3036', '#9ea3a8', '#8b2d27', '#f3f1ec', '#2c4a6d', '#5f7160'], radius: 0.5 })
   ];
@@ -107,6 +115,11 @@ export async function createWorld(canvas: HTMLCanvasElement, options: { small: b
   const jet = instances(props.plane, [[0, -50, 0, 1, 1]], flat, ['#fff']);
   keep(props.car);
   const traffic = createTraffic(props.car, flat, meta.bridge); traffic.mesh.layers.set(DETAIL); jet.layers.set(DETAIL); scene.add(traffic.mesh);
+  // Cars on the downtown grid, headlights everywhere after dark, and lights on the jet's wings, tail and belly.
+  const streets = keep(createStreets(props.car0, sky, small ? 150 : 520)); scene.add(streets.mesh, streets.lights);
+  const beams = keep(createBeams(traffic.count, sky)); scene.add(beams.mesh);
+  const ferryBoat = instances(props.ferry, [[0, -50, 0, 1, 1]], propMaterial(0, 0.15), ['#fff']);
+  const ferry = keep(createFerry(sky, (at, heading, roll) => { dummy.position.copy(at); dummy.rotation.set(roll, heading, 0, 'YXZ'); dummy.scale.setScalar(1.15); dummy.updateMatrix(); ferryBoat.setMatrixAt(0, dummy.matrix); ferryBoat.instanceMatrix.needsUpdate = true; })); scene.add(ferry.wake);
 
   const gulls = keep(createGulls(keep(new ShaderMaterial({ vertexShader: gullVertex, fragmentShader: gullFragment, side: DoubleSide, uniforms: sky })))); gulls.mesh.layers.set(DETAIL); scene.add(gulls.mesh);
 
@@ -120,7 +133,7 @@ export async function createWorld(canvas: HTMLCanvasElement, options: { small: b
       along += Math.hypot(shore[i + 1][0] - shore[i][0], shore[i + 1][1] - shore[i][1]) / 8;
     }
     const g = keep(new BufferGeometry()); g.setAttribute('position', new Float32BufferAttribute(at, 3)); g.setAttribute('uv', new Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-    const foam = new Mesh(g, keep(new ShaderMaterial({ vertexShader: surfVertex, fragmentShader: surfFragment, uniforms: { ...sky, uGrain: grain }, side: DoubleSide, transparent: true, depthWrite: false }))); foam.layers.set(DETAIL); scene.add(foam);
+    const foam = new Mesh(g, keep(new ShaderMaterial({ vertexShader: surfVertex, fragmentShader: surfFragment, uniforms: sky, side: DoubleSide, transparent: true, depthWrite: false }))); foam.layers.set(DETAIL); scene.add(foam);
   }
   // phone booth windows
   const panes = keep(new BufferGeometry());
@@ -137,31 +150,16 @@ export async function createWorld(canvas: HTMLCanvasElement, options: { small: b
     s.position.copy(traffic.beacon).add(new Vector3(off as number, 0.24, off as number)); s.scale.setScalar(1.1); scene.add(s); return s;
   });
 
-  const lamps = keep(createLamps(meta.lamps, { ...sky, uPixels })); scene.add(lamps.mesh);
-  const fireworks = keep(createFireworks({ ...sky, uPixels })); scene.add(fireworks.mesh);
+  const lamps = keep(createLamps(meta.lamps, sky)), suburbs = keep(createLamps(suburbLights(small ? 600 : 2100), sky)); suburbs.mesh.layers.set(DETAIL); scene.add(lamps.mesh, suburbs.mesh);
+  const fireworks = keep(createFireworks(sky, small)); scene.add(fireworks.mesh);
+  const winking = [['#ff2a1a', 0, 0, -1.85], ['#2aff6a', 0, 0, 1.85], ['#ffffff', -1.9, 0.75, 0], ['#ff3a2a', 0, -0.25, 0]].map(([color, x, y, z]) => {
+    const s = new Sprite(keep(new SpriteMaterial({ map: dotTexture, color, blending: AdditiveBlending, depthWrite: false, transparent: true }))); s.userData.at = new Vector3(x as number, y as number, z as number); s.layers.set(DETAIL); scene.add(s); return s;
+  });
   const signals = keep(createSignals(meta.wires)); scene.add(signals.group); signals.group.traverse((o) => o.layers.set(DETAIL));
 
-  // ---- distant hills, sky and water
-  const hills = keep(new BufferGeometry()), hv: number[] = [], hi: number[] = [];
-  [[210, 9, 1], [290, 17, 2], [400, 30, 3]].forEach(([r, h, k]) => {
-    const base = hv.length / 3, n = 130;
-    for (let i = 0; i <= n; i++) {
-      const a = Math.PI * (-0.08 + 1.16 * (i / n)), x = Math.cos(a) * r, z = -Math.sin(a) * r - 40;
-      const y = h * (0.34 + 0.3 * Math.sin(i * 0.17 * k + k) + 0.2 * Math.sin(i * 0.41 + k * 2) + 0.07 * Math.sin(i * 1.3 + k)) * Math.min(1, Math.sin(Math.max(0, a)) * 2.5);
-      hv.push(x, -0.5, z, x, Math.max(0, y), z);
-      if (i < n) { const b = base + i * 2; hi.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); }
-    }
-  });
-  hills.setAttribute('position', new Float32BufferAttribute(hv, 3)); hills.setIndex(hi);
-  const hillMaterial = keep(new ShaderMaterial({
-    uniforms: sky, side: DoubleSide,
-    vertexShader: 'varying vec3 vPos; void main(){ vPos = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
-    fragmentShader: skyFragment.slice(0, skyFragment.indexOf('varying')) + `varying vec3 vPos; void main(){ vec3 c = haze(mix(vec3(.34,.24,.27), vec3(.40,.27,.26), clamp(vPos.y / 24., 0., 1.)) * mix(vec3(1.), vec3(.14, .17, .36), uNight), vPos - cameraPosition); gl_FragColor = vec4(c, 1.);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-    }`
-  }));
-  const hillMesh = new Mesh(hills, hillMaterial); hillMesh.frustumCulled = false; hillMesh.renderOrder = 1; scene.add(hillMesh);
+  // ---- country around the city, sky and water
+  const terrain = keep(createTerrain(sky, small)); scene.add(terrain.mesh);
+  if (small) terrain.mesh.layers.set(DETAIL); // phones skip the hills in the reflection
 
   const dome = new Mesh(keep(new SphereGeometry(1000, 48, 24)), keep(new ShaderMaterial({
     side: BackSide, depthWrite: false, uniforms: sky, fragmentShader: skyFragment,
@@ -173,15 +171,25 @@ export async function createWorld(canvas: HTMLCanvasElement, options: { small: b
   const mirror = small ? [384, 512] : [1024, 640]; // the waves hide the lower height
   const water = new Reflector(keep(new PlaneGeometry(2400, 2400)), {
     textureWidth: mirror[0], textureHeight: mirror[1], clipBias: 0.002, multisample: small ? 0 : 4,
-    shader: { name: 'Bay', uniforms: { tDiffuse: { value: null }, textureMatrix: { value: null }, color: { value: null }, ...sky }, vertexShader: waterVertex, fragmentShader: waterFragment }
+    shader: { name: 'Bay', uniforms: { tDiffuse: { value: null }, textureMatrix: { value: null }, color: { value: null } }, vertexShader: waterVertex, fragmentShader: waterFragment }
   });
-  // Reflector clones its uniforms, so point the shared ones back at ours.
+  // Reflector clones whatever uniforms it is given, so the shared ones go in afterwards.
   Object.assign((water.material as ShaderMaterial).uniforms, sky);
   water.rotation.x = -Math.PI / 2; water.position.y = -0.12; water.renderOrder = 2; scene.add(water);
   const mirrorLayers = (water as unknown as { getReflectionCamera(c: PerspectiveCamera): PerspectiveCamera }).getReflectionCamera(camera).layers; mirrorLayers.set(0); mirrorLayers.enable(MIRROR);
   // Draw the reflection before the main picture instead of in the middle of it.
   const reflect = water.onBeforeRender as unknown as (r: WebGLRenderer, s: Scene, c: PerspectiveCamera) => void; water.onBeforeRender = () => {};
   track.push(water);
+
+  // ---- the payphone's display
+  const lcd = document.createElement('canvas'), lc = lcd.getContext('2d')!; lcd.width = 384; lcd.height = 252; const lcdTexture = keep(new CanvasTexture(lcd)); lcdTexture.colorSpace = SRGBColorSpace; let shown = '';
+  const lcdGeometry = keep(new PlaneGeometry(1, 1)); [3, 2, 0, 1].forEach((k, i) => lcdGeometry.attributes.position.setXYZ(i, meta.lcd[k][0], meta.lcd[k][1], meta.lcd[k][2]));
+  const lcdMesh = new Mesh(lcdGeometry, keep(new MeshBasicMaterial({ map: lcdTexture, color: new Color(1.15, 1.15, 1.15) }))); lcdMesh.frustumCulled = false; lcdMesh.layers.set(DETAIL); lcdMesh.visible = false; scene.add(lcdMesh);
+  function display(time: number) { // follows the same call as the messages on the wires
+    const t = time % 10.5, state = t < 1.7 ? 'Dialing' : t < 3.5 ? 'Ringing' : t < 8.4 ? 'Connected' : 'Call ended', clockText = t < 3.5 ? '00:00' : `00:0${Math.min(4, Math.floor(t - 3.5))}`, key = state + clockText; if (key === shown) return; shown = key;
+    lc.fillStyle = '#8ff5cd'; lc.fillRect(0, 0, 384, 252); lc.fillStyle = 'rgb(8 60 48 / .1)'; for (let y = 0; y < 252; y += 6) lc.fillRect(0, y, 384, 2);
+    lc.fillStyle = '#0b3a30'; lc.font = '700 60px Overpass, sans-serif'; lc.fillText(state, 26, 86); lc.font = '700 92px Overpass, sans-serif'; lc.fillText(clockText, 24, 198); lcdTexture.needsUpdate = true;
+  }
 
   // ---- laptop screen
   const screen = createScreen('/scene/preview.webp', Math.min(8, renderer.capabilities.getMaxAnisotropy())); keep(screen.texture);
@@ -266,10 +274,14 @@ export async function createWorld(canvas: HTMLCanvasElement, options: { small: b
     if (lens) { lens.uniforms.uFocus.value = from((s) => s.focus); lens.uniforms.uAmount.value = from((s) => s.blur); }
   }
 
+  let lastWish = 99; const from = new Vector3(), to = new Vector3();
   const q = new Quaternion(), m = new Matrix4(), v1 = new Vector3(), v2 = new Vector3();
   function animate(dt: number) {
     uTime.value = clock; gulls.mesh.visible = uNight.value < 0.5;
-    traffic.update(Math.min(dt, 0.05));
+    traffic.update(Math.min(dt, 0.05), uNight.value > 0.1 ? beams : undefined); ferry.update(clock);
+    beams.mesh.visible = streets.lights.visible = suburbs.mesh.visible = uNight.value > 0.1; lamps.mesh.visible = uNight.value > 0.05;
+    streets.mesh.visible = Math.hypot(camera.position.x, camera.position.z + 62) < (small ? 80 : 125); // too small to see from further out
+    if (progress > CALL - 1 && progress < CALL + 1) display(clock);
     sailing.forEach(([x, z], i) => {
       const a = clock * 0.014 * (1 + (i % 3) * 0.4) + i * 2.1, heading = a + Math.PI / 2;
       v1.set(x + Math.cos(a) * 4.5, -0.03 + Math.sin(clock * 0.9 + i) * 0.02, z + Math.sin(a) * 3);
@@ -280,24 +292,39 @@ export async function createWorld(canvas: HTMLCanvasElement, options: { small: b
     // Arrivals into San Diego really do come in low over downtown.
     const f = ((clock + 9) % 44) / 44; v1.set(110 - f * 230, 25 - f * 17, -92 + f * 8);
     dummy.rotation.set(0, Math.PI, -0.05, 'YXZ'); dummy.position.copy(v1); dummy.scale.setScalar(1.15); dummy.updateMatrix(); jet.setMatrixAt(0, dummy.matrix); jet.instanceMatrix.needsUpdate = true;
+    winking.forEach((s, i) => { const flash = i > 1 && (clock * 1.1 + i * 0.5) % 1 < 0.1; s.visible = uNight.value > 0.25; s.position.copy(s.userData.at as Vector3).applyMatrix4(dummy.matrix); s.scale.setScalar(flash ? 2.2 : 0.8); s.material.opacity = i > 1 ? (flash ? 1 : 0) : 0.8; });
     if (figures) { figures.group.visible = progress > 3.6 && progress < 6.9 || progress > 10.4; if (figures.group.visible) figures.update(clock); }
     film(progress > FLEX - 0.7 && progress < 6.7);
     signals.update(clock, Math.max(0, Math.min(1, 1.6 - Math.abs(progress - CALL) * 2.4)));
     fireworks.update(clock, !reduced && progress > PIER - 0.4 && lamplight > 0.9);
+    // now and then a shooting star, always somewhere in view
+    const wish = clock % 13, streak = uNight.value > 0.8 && !reduced ? Math.sin(Math.PI * Math.min(1, wish / 0.8)) : 0; sky.uShoot.value = streak;
+    if (streak > 0) {
+      if (wish < lastWish) { const s = Math.random(); for (const [u, x, y] of [[sky.uShootA, s * 1.1 - 0.7, 0.9 - s * 0.2], [sky.uShootB, s * 1.1 - 0.3, 0.68 - s * 0.2]] as const) u.value.set(x, y, 0.5).unproject(camera).sub(camera.position).normalize(); from.copy(sky.uShootA.value); to.copy(sky.uShootB.value); }
+      const k = wish / 0.8; sky.uShootB.value.copy(from).lerp(to, k).normalize(); sky.uShootA.value.copy(from).lerp(to, Math.max(0, k - 0.45)).normalize();
+    }
+    lastWish = wish;
     const beat = (clock * 2.4) % 1; flashers[0].material.opacity = beat < 0.45 ? 1 : 0.05; flashers[1].material.opacity = beat >= 0.5 && beat < 0.95 ? 1 : 0.05;
   }
   const render = () => { reflect.call(water, renderer, scene, camera); if (composer) composer.render(); else renderer.render(scene, camera); };
 
-  let slow = 0;
+  let slow = 0, steps = 0;
+  /** For devices that can't keep up: first the finest extras go, then resolution. */
+  function lighten() {
+    if (++steps === 1) {
+      sky.uFine.value = 0; terrain.mesh.layers.set(DETAIL); streets.thin(); for (const l of leafy) l.uniforms.uLeaf.value = 0;
+      water.getRenderTarget().setSize(mirror[0] * 0.625, mirror[1] * 0.625); if (ratio > 1) ratio = Math.max(0.85, ratio * 0.75);
+    } else ratio = Math.max(0.7, ratio * 0.8);
+    resize();
+  }
   function tick(now: number) {
     frame = 0;
     if (stopped || !visible || document.hidden) return;
     // Real elapsed time, so the opening takes the same few seconds on a slow device.
     const dt = Math.min((now - previous) / 1000, 0.6); previous = now;
     clock += reduced ? 0 : dt;
-    // Drop resolution once if this device can't keep up.
     slow = dt > 0.03 ? slow + 1 : Math.max(0, slow - 0.5);
-    if (slow > 50 && ratio > 1) { ratio = Math.max(0.85, ratio * 0.75); slow = 0; resize(); }
+    if (slow > 50 && steps < 3) { slow = 0; lighten(); }
     if (!reduced && intro < 1 && clock > 2.5) intro = Math.min(1, intro + dt / (target > 0.05 ? 0.9 : 3.4));
     if (target > 0.05 && clock < 2.5) clock = 2.5;
     if (lamplit) lamplight = reduced ? 1 : Math.min(1, lamplight + dt / 1.2);
@@ -323,7 +350,7 @@ export async function createWorld(canvas: HTMLCanvasElement, options: { small: b
       const t = settle(await picture(`/scene/${name}${small ? '-m' : ''}.webp`)); if (stopped) return;
       addChunk(name, rest.chunks[name], t); wake(); await breathe();
     }
-    paneMesh.visible = true;
+    paneMesh.visible = lcdMesh.visible = true;
     const poster = await picture('/scene/flex-tour.webp'); if (stopped) return;
     poster.colorSpace = SRGBColorSpace; phoneMaterial.map = keep(poster); phoneMaterial.needsUpdate = true; phone.visible = true;
     figures = keep(await loadFigures('/scene/flex.bin', meta.stands, sky)); if (stopped) { figures.dispose(); return; }
@@ -344,7 +371,7 @@ export async function createWorld(canvas: HTMLCanvasElement, options: { small: b
   const loaded = loadRest().catch((error) => console.error(error));
 
   return {
-    loaded,
+    loaded, lighten,
     setProgress(p) { target = Math.max(0, Math.min(shots.length - 1, p)); if (reduced) wake(); },
     setVisible(v) {
       if (v === visible) return; visible = v;

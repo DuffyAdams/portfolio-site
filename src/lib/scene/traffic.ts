@@ -1,6 +1,8 @@
 import { CatmullRomCurve3, Color, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three';
 import type { BufferGeometry, Material } from 'three';
 
+type Beams = { set(i: number, x: number, y: number, z: number, dx: number, dy: number, dz: number): void; flush(): void };
+
 type Car = { s: number; v: number; want: number; stopped?: boolean };
 type Lane = { curve: CatmullRomCurve3; length: number; offset: number; dir: 1 | -1; cars: Car[]; slow?: [from: number, to: number, speed: number]; blocked?: number };
 
@@ -65,7 +67,7 @@ export function createTraffic(geometry: BufferGeometry, material: Material, brid
     }
   }
 
-  function write() {
+  function write(beams?: Beams) {
     let n = 0;
     for (const lane of lanes) {
       for (const car of lane.cars) {
@@ -77,14 +79,14 @@ export function createTraffic(geometry: BufferGeometry, material: Material, brid
         if (lane.dir === -1) d.negate();
         const s = new Vector3().crossVectors(d, up).normalize(), y = new Vector3().crossVectors(s, d);
         basis.makeBasis(d, y, s); q.setFromRotationMatrix(basis);
-        mesh.setMatrixAt(n, m.compose(p, q, one));
+        mesh.setMatrixAt(n, m.compose(p, q, one)); beams?.set(n, p.x, p.y, p.z, d.x, d.y, d.z);
         if (car.stopped && car.s === breakdown) beacon.copy(p);
         n++;
       }
     }
-    mesh.instanceMatrix.needsUpdate = true;
+    mesh.instanceMatrix.needsUpdate = true; beams?.flush();
   }
   for (let i = 0; i < 400; i++) step(0.05);
   write();
-  return { mesh, beacon, update(dt: number) { step(dt); write(); } };
+  return { mesh, beacon, count: total, update(dt: number, beams?: Beams) { step(dt); write(beams); } };
 }

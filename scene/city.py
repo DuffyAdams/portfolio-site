@@ -244,7 +244,7 @@ def landmarks(g):
             fa, fb = rect(sx, 46, 2.26 * ka, 3 * ka), rect(sx, 46, 2.26 * kb, 3 * kb)
             for q in range(4):
                 a, b = q, (q + 1) % 4
-                g.poly([(*fa[a], za), (*fa[b], za), (*fb[b], zb), (*fb[a], zb)], '#fbf7ee')
+                g.poly([(*fa[a], za), (*fa[b], za), (*fb[b], zb), (*fb[a], zb)], '#fbf7ed')
     # Symphony Towers
     g.box(3, 77.5, 4.6, 3.4, .06, 1.6, '#cbb39a', RIBBON)
     g.box(2.2, 77.5, 2.8, 2.9, 1.6, 14.4, '#b98f77', RIBBON, floor=.33); g.box(2.2, 77.5, 2, 2.1, 14.4, 15.2, '#a67f69', GLASS)
@@ -521,8 +521,9 @@ def tree(level=1):
     if level == 2:
         blobs = [(x, y, z, r * .82, c) for x, y, z, r, c in blobs] + [(.1, .13, .47, .12, '#728f49'), (-.14, -.04, .44, .13, '#64813f'), (.12, -.09, .47, .12, '#7a9650'), (-.03, .03, .57, .13, '#7d9a52'), (-.09, -.13, .3, .11, '#50692f')]
         for a in (.3, 2.4, 4.4): c, s = math.cos(a), math.sin(a); g.poly([(-s * .012, c * .012, .16), (s * .012, -c * .012, .16), (c * .13, s * .13, .34)], '#7d6149')
-    rows, cols = ((3, 5), (5, 8), (7, 11))[level]
-    for n, (x, y, z, r, c) in enumerate(blobs[:3] if level == 0 else blobs):
+    rows, cols = ((3, 5), (5, 8), (5, 9))[level]
+    # Far away a tree is a dozen pixels tall and there are hundreds of them, so one lump is plenty.
+    for n, (x, y, z, r, c) in enumerate([(.01, .02, .4, .285, '#5f7d3c')] if level == 0 else blobs):
         for i in range(rows):
             a, b = -math.pi / 2 + math.pi * i / rows, -math.pi / 2 + math.pi * (i + 1) / rows
             for j in range(cols):
@@ -533,6 +534,42 @@ def tree(level=1):
                 if i == 0: q = q[1:]
                 if i == rows - 1: q = q[:3]
                 g.poly(q, c)
+    if level == 2:  # sprigs of leaves that break up the round outline
+        L = random.Random(5)
+        for x, y, z, r, c in blobs:
+            for i in range(int(r * 105)):
+                h = L.uniform(-.5, 1); a = L.uniform(0, 6.283); k = math.sqrt(1 - h * h); d = Vector((k * math.cos(a), k * math.sin(a), h)); p = Vector((x, y, z)) + Vector((d.x, d.y, d.z * .85)) * r * L.uniform(.9, 1.02)
+                u = d.cross(Vector((L.uniform(-1, 1), L.uniform(-1, 1), L.uniform(-1, 1)))).normalized() * L.uniform(.022, .036); tip = p + d * L.uniform(.035, .07) + u * L.uniform(-.6, .6)
+                rgb = np.array(hexc(c)) * L.uniform(.8, 1.35); g.poly([p - u, p + u, tip], tuple(np.clip(rgb, 0, .95)))
+    return g
+
+
+def car0():
+    """The same car in a handful of faces, for streets seen from a distance."""
+    g = Geo('car0'); g.box(0, 0, .455, .182, .035, .128, '#ffffff'); up = g.prism(rect(-.035, 0, .29, .172), .128, .185, '#1c2228', taper=.78, cap=False); g.poly([(*p, .185) for p in up], '#ffffff')
+    for s in (-1, 1):
+        g.poly([(-.23, s * .06 + .024, .085), (-.23, s * .06 - .024, .085), (-.23, s * .06 - .024, .115), (-.23, s * .06 + .024, .115)], '#ff2a12')
+        g.poly([(.23, s * .06 - .022, .075), (.23, s * .06 + .022, .075), (.23, s * .06 + .022, .1), (.23, s * .06 - .022, .1)], '#fff0c8')
+    return g
+
+
+def ferry():
+    """The Coronado ferry, bow along +x."""
+    g = Geo('ferry'); white, blue, lit = '#f4f1ea', '#24507e', '#ffe2a6'
+    hull = [(-1.35, -.36), (.8, -.38), (1.25, -.2), (1.42, 0), (1.25, .2), (.8, .38), (-1.35, .36)]; low_ = [(x * .93, y * .8) for x, y in hull]
+    for i in range(7): j = (i + 1) % 7; g.poly([(*low_[i], -.25), (*low_[j], -.25), (*hull[j], .12), (*hull[i], .12)], blue)
+    g.prism(hull, .12, .2, white, top='#b8b2a6')
+    for z, x0, x1, w in ((.2, -1.15, .75, .6), (.52, -1.05, .5, .54)):
+        g.box((x0 + x1) / 2, 0, x1 - x0, w, z, z + .28, white, top='#d9d5cd'); n = 9
+        for i in range(n):
+            u = x0 + (x1 - x0) * (i + .5) / n
+            for s in (-1, 1): q = [(u - .07, s * (w / 2 + .003), z + .1), (u + .07, s * (w / 2 + .003), z + .1), (u + .07, s * (w / 2 + .003), z + .22), (u - .07, s * (w / 2 + .003), z + .22)]; g.poly(q if s < 0 else q[::-1], lit)
+        g.box((x0 + x1) / 2, 0, x1 - x0 + .12, w + .1, z + .28, z + .315, white, base=True)
+    g.box(.32, 0, .3, .38, .835, 1.07, white); g.poly([(.473, -.15, .92), (.473, .15, .92), (.473, .15, 1.03), (.473, -.15, 1.03)], '#1c2228'); g.box(.32, 0, .4, .46, 1.07, 1.1, blue, base=True)
+    g.cyl(-.55, 0, .09, .835, 1.12, blue, n=8, taper=.85); g.cyl(.2, 0, .012, 1.1, 1.6, '#d8d4cc', n=4)
+    for i in range(8):
+        for s in (-1, 1): g.box(-.98 + i * .17, s * .25, .012, .012, .835, .93, '#d8d4cc')
+    for s in (-1, 1): g.box(-.39, s * .25, 1.2, .014, .925, .94, '#d8d4cc')
     return g
 
 
