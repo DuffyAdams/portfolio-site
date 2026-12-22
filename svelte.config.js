@@ -1,11 +1,10 @@
-import adapter from '@sveltejs/adapter-auto';
+import adapter from '@sveltejs/adapter-static';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 
 const config = {
   preprocess: vitePreprocess(),
-  kit: {
-    adapter: adapter()
-  }
+  // Writes plain files to build/, which nginx serves.
+  kit: { adapter: adapter() }
 };
 
 export default config;

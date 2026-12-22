@@ -14,7 +14,7 @@ import { bakedFragment, bakedVertex, gullFragment, gullVertex, lensFragment, pan
 import { createGrain } from './grain';
 import { loadFigures } from './figures';
 import { createFireworks, createLamps } from './glow';
-import { loadCity } from './load';
+import { asset, loadCity } from './load';
 import { createMaps } from './maps';
 import { createScreen } from './screen';
 import { createSignals } from './signals';
@@ -59,14 +59,14 @@ export async function createWorld(canvas: HTMLCanvasElement, options: { small: b
 
   const loader = new TextureLoader();
   const light = async (name: string): Promise<Texture> => {
-    const t = await loader.loadAsync(`/scene/${name}${small ? '-m' : ''}.webp`);
+    const t = await loader.loadAsync(asset(`${name}${small ? '-m' : ''}.webp`));
     t.colorSpace = NoColorSpace; t.generateMipmaps = false; t.minFilter = LinearFilter;
     return t;
   };
   // Everything the opening needs. The later stops and the night lighting load once this is on screen.
   const names = ['city', 'fore', 'laptop', 'bridge'], later = ['beach', 'campus'];
   const [{ meta, chunks, props }, ...lights] = await Promise.all([
-    loadCity('/scene/city.bin'), ...names.map(light), document.fonts.load('400 20px Overpass').then(() => null as unknown as Texture)
+    loadCity(asset('city.bin')), ...names.map(light), document.fonts.load('400 20px Overpass').then(() => null as unknown as Texture)
   ]);
 
   const scene = new Scene();
@@ -192,7 +192,7 @@ export async function createWorld(canvas: HTMLCanvasElement, options: { small: b
   }
 
   // ---- laptop screen
-  const screen = createScreen('/scene/preview.webp', Math.min(8, renderer.capabilities.getMaxAnisotropy())); keep(screen.texture);
+  const screen = createScreen(asset('preview.webp'), Math.min(8, renderer.capabilities.getMaxAnisotropy())); keep(screen.texture);
   const screenGeometry = keep(new PlaneGeometry(1, 1)), corners = meta.screen, order = [3, 2, 0, 1];
   order.forEach((k, i) => screenGeometry.attributes.position.setXYZ(i, corners[k][0], corners[k][1], corners[k][2]));
   const glass = new Mesh(screenGeometry, keep(new MeshBasicMaterial({ map: screen.texture, color: new Color(1.5, 1.5, 1.5) }))); glass.frustumCulled = false; scene.add(glass);
@@ -345,23 +345,23 @@ export async function createWorld(canvas: HTMLCanvasElement, options: { small: b
   // One upload per frame keeps scrolling smooth while these arrive.
   const breathe = () => new Promise((done) => setTimeout(done, 60));
   async function loadRest() {
-    const rest = await loadCity('/scene/stops.bin'); if (stopped) return;
+    const rest = await loadCity(asset('stops.bin')); if (stopped) return;
     for (const name of later) {
-      const t = settle(await picture(`/scene/${name}${small ? '-m' : ''}.webp`)); if (stopped) return;
+      const t = settle(await picture(asset(`${name}${small ? '-m' : ''}.webp`))); if (stopped) return;
       addChunk(name, rest.chunks[name], t); wake(); await breathe();
     }
     paneMesh.visible = lcdMesh.visible = true;
-    const poster = await picture('/scene/flex-tour.webp'); if (stopped) return;
+    const poster = await picture(asset('flex-tour.webp')); if (stopped) return;
     poster.colorSpace = SRGBColorSpace; phoneMaterial.map = keep(poster); phoneMaterial.needsUpdate = true; phone.visible = true;
-    figures = keep(await loadFigures('/scene/flex.bin', meta.stands, sky)); if (stopped) { figures.dispose(); return; }
+    figures = keep(await loadFigures(asset('flex.bin'), meta.stands, sky)); if (stopped) { figures.dispose(); return; }
     scene.add(figures.group); wake();
     for (const name of [...later, ...names]) {
-      const t = settle(await picture(`/scene/${name}-n.webp`)); if (stopped) return;
+      const t = settle(await picture(asset(`${name}-n.webp`))); if (stopped) return;
       baked[name].uniforms.uLamps.value = t; await breathe();
     }
     lamplit = true; wake();
     if (reduced) return;
-    video.src = '/scene/flex-tour.mp4';
+    video.src = asset('flex-tour.mp4');
     video.addEventListener('playing', () => { if (stopped || phoneMaterial.map !== poster) return; const t = new VideoTexture(video); t.colorSpace = SRGBColorSpace; phoneMaterial.map = keep(t); phoneMaterial.needsUpdate = true; }, { once: true });
   }
 

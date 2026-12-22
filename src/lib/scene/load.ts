@@ -1,4 +1,8 @@
+import { version } from '$app/environment';
 import { BufferAttribute, BufferGeometry } from 'three';
+
+/** Scene files keep their names between builds and browsers cache them for days, so the address carries the build. */
+export const asset = (name: string) => `/scene/${name}?v=${version}`;
 
 type Part = { count: number; lo: number[]; size: number[]; attrs: Record<string, [offset: number, size: number]> };
 export type CityMeta = {
