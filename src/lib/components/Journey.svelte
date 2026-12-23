@@ -13,21 +13,35 @@
   let canvas: HTMLCanvasElement;
   let root: HTMLElement;
   let sheet: HTMLElement;
+  let stage: HTMLElement;
   let state = $state<'loading' | 'ready' | 'failed'>('loading');
 
   onMount(() => {
     let world: World | undefined;
     let gone = false;
+    // Phone browsers slide their address bar in when you scroll up. Sizes are fixed when the page opens, so that never moves the text or the camera.
+    const touch = matchMedia('(pointer: coarse)').matches;
+    let width = 0, height = 1;
+    const measure = () => {
+      const across = document.documentElement.clientWidth;
+      if (touch && across === width) return;
+      width = across; height = innerHeight;
+      if (!touch) return;
+      root.style.removeProperty('--stage'); const tallest = stage.clientHeight; // the height with the bar gone, where the browser knows it
+      root.style.setProperty('--vh', `${height / 100}px`);
+      root.style.setProperty('--stage', `${Math.max(tallest, Math.min(screen.height, height + 110))}px`);
+    };
+    measure();
     const stops = [...root.querySelectorAll<HTMLElement>('[data-shot]')];
 
     // Each text block owns a camera shot; between blocks the camera flies from one to the next.
     const update = () => {
-      const middle = innerHeight / 2, cover = sheet.getBoundingClientRect();
+      const middle = height / 2, cover = sheet.getBoundingClientRect();
       // On a phone the card would cover the view, so the camera arrives while the card is still low and holds until it's gone.
-      const tall = innerWidth < innerHeight * 0.9;
+      const tall = innerWidth < height * 0.9;
       const points = stops.flatMap((el) => {
         const r = el.getBoundingClientRect(), shot = Number(el.dataset.shot);
-        return tall && shot && r.height ? [{ shot, y: r.top - innerHeight * 0.14 }, { shot, y: Math.max(r.top, r.bottom + innerHeight * 0.05) }] : [{ shot, y: r.top + r.height / 2 }];
+        return tall && shot && r.height ? [{ shot, y: r.top - height * 0.14 }, { shot, y: Math.max(r.top, r.bottom + height * 0.05) }] : [{ shot, y: r.top + r.height / 2 }];
       });
       let p = points[0].shot;
       if (scrollY > 2) {
@@ -38,13 +52,16 @@
         }
       }
       // The trip to the pier happens behind the sheet; only the last bit of the approach shows.
-      if (p > HOME) p = cover.top > 0 ? HOME : PIER - 0.16 * Math.max(0, Math.min(1, cover.bottom / innerHeight));
+      // While the sheet covers everything, wait at whichever end is closer.
+      if (p > HOME) p = cover.top + cover.bottom > height ? HOME : PIER - 0.16 * Math.max(0, Math.min(1, cover.bottom / height));
+      const early = height * 0.4;
       world?.setProgress(p);
-      world?.setVisible(!(cover.top <= 0 && cover.bottom >= innerHeight));
+      world?.setVisible(cover.top > -early || cover.bottom < height + early);
     };
 
+    const resized = () => { measure(); update(); };
     addEventListener('scroll', update, { passive: true });
-    addEventListener('resize', update);
+    addEventListener('resize', resized);
 
     (async () => {
       try {
@@ -67,7 +84,7 @@
     return () => {
       gone = true;
       removeEventListener('scroll', update);
-      removeEventListener('resize', update);
+      removeEventListener('resize', resized);
       world?.dispose();
     };
   });
@@ -82,7 +99,7 @@
 </script>
 
 <div class="journey" class:flat={state === 'failed'} id="top" bind:this={root}>
-  <div class="stage" class:ready={state === 'ready'} aria-hidden="true">
+  <div class="stage" class:ready={state === 'ready'} aria-hidden="true" bind:this={stage}>
     {#if state === 'failed'}<img src="/scene/still.webp" alt="" />{/if}
     <canvas bind:this={canvas}></canvas>
   </div>
@@ -174,15 +191,15 @@
 
 <style>
   .journey { position: relative; color: var(--ink); background: linear-gradient(#9fa3c6, #c6a4b8 12%, #e3ab98 24%, #54365a 50%, var(--night) 70%); }
-  .stage { position: sticky; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; overflow: hidden; }
+  .stage { position: sticky; top: 0; height: 100vh; height: var(--stage, 100lvh); margin-bottom: -100vh; margin-bottom: calc(-1 * var(--stage, 100lvh)); overflow: hidden; }
   canvas, .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   canvas { opacity: 0; transition: opacity 700ms ease; }
   .ready canvas { opacity: 1; }
   section, footer { position: relative; padding-inline: var(--gutter); }
-  .first { min-height: 100svh; padding-top: clamp(6rem, 17svh, 11rem); }
+  .first { min-height: calc(var(--vh, 1svh) * 100); padding-top: clamp(6rem, var(--vh, 1svh) * 17, 11rem); }
   .first .copy { width: min(100%, 24rem); }
   .copy { width: min(100%, 27rem); }
-  .leg { display: flex; flex-direction: column; align-items: flex-start; gap: 90svh; padding-block: 48svh; }
+  .leg { display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--vh, 1svh) * 90); padding-block: calc(var(--vh, 1svh) * 48); }
   .right { align-items: flex-end; }
   h1 { font-size: clamp(3.4rem, 8vw, 7.4rem); font-weight: 900; line-height: 0.9; letter-spacing: -0.045em; }
   h2 { font-size: clamp(2.2rem, 3.9vw, 3.3rem); }
@@ -197,13 +214,13 @@
   .copy .card > :global(:first-child), .card > :global(:first-child) { margin-top: 0; }
   .card video, .card img { display: block; width: 100%; height: auto; margin-top: 1.1rem; border-radius: 0.6rem; }
   .card .me { width: 9.5rem; aspect-ratio: 1; object-fit: cover; object-position: 50% 30%; border-radius: 0.8rem; margin: 0 0 1.2rem; }
-  .sunset { position: relative; height: 110svh; }
-  #about { scroll-margin-top: 12svh; }
+  .sunset { position: relative; height: calc(var(--vh, 1svh) * 110); }
+  #about { scroll-margin-top: calc(var(--vh, 1svh) * 12); }
   .sheet { position: relative; z-index: 1; color: var(--paper); background: var(--dusk); border-radius: 1.75rem 1.75rem 0 0; }
 
-  footer { min-height: 148svh; display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; padding-top: 88svh; padding-bottom: 1.6rem; color: var(--paper); }
+  footer { min-height: calc(var(--vh, 1svh) * 148); display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; padding-top: calc(var(--vh, 1svh) * 88); padding-bottom: 1.6rem; color: var(--paper); }
   .flat footer { background: linear-gradient(transparent, rgb(23 21 42 / 0.9) 45%); }
-  .talk { width: min(100%, 34rem); scroll-margin-top: 38svh; }
+  .talk { width: min(100%, 34rem); scroll-margin-top: calc(var(--vh, 1svh) * 38); }
   footer h2 { font-size: clamp(3rem, 7vw, 6.2rem); font-weight: 900; line-height: 0.95; letter-spacing: -0.035em; }
   .mail { display: inline-block; margin-top: 1.3rem; font-size: clamp(1.15rem, 2.2vw, 1.7rem); font-weight: 600; text-decoration: underline; text-decoration-color: var(--sun); text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
   .mail:hover { color: var(--sun); }
@@ -214,14 +231,14 @@
   @media (max-width: 52rem) {
     .first { padding-top: 5.5rem; }
     .leg .copy { width: 100%; }
-    .leg { padding-block: 75svh 55svh; gap: 120svh; }
+    .leg { padding-block: calc(var(--vh, 1svh) * 75) calc(var(--vh, 1svh) * 55); gap: calc(var(--vh, 1svh) * 120); }
     .card { padding: 1.35rem; }
     h1 { font-size: clamp(3.6rem, 19vw, 5.5rem); }
     .first .lead { margin-top: 0.8rem; font-size: 1.15rem; }
     .first .button { padding-inline: 0.95rem; }
     .card .me { width: 7rem; }
-    #about { scroll-margin-top: 58svh; }
+    #about { scroll-margin-top: calc(var(--vh, 1svh) * 58); }
     .sheet { border-radius: 1.25rem 1.25rem 0 0; }
-    footer { padding-top: 100svh; min-height: 0; gap: 2.5rem; }
+    footer { padding-top: calc(var(--vh, 1svh) * 100); min-height: 0; gap: 2.5rem; }
   }
 </style>

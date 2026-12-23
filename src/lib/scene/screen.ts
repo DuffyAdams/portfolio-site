@@ -9,22 +9,24 @@ const steps = ['Modeled downtown, the bay and the bridge', 'Found flipped faces 
 export function createScreen(previewUrl: string, maxAnisotropy: number) {
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
-  const c = canvas.getContext('2d')!;
+  const c = canvas.getContext('2d', { willReadFrequently: true })!; // kept in main memory, because every redraw is sent to the graphics card
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace; texture.anisotropy = maxAnisotropy;
   const preview = new Image();
-  let ready = false, last = -1;
-  preview.onload = () => { ready = true; last = -1; };
+  let ready = false, last = '';
+  preview.onload = () => { ready = true; last = ''; };
   preview.src = previewUrl;
 
   const box = (x: number, y: number, w: number, h: number, r: number, fill: string) => { c.fillStyle = fill; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
   const text = (s: string, x: number, y: number, size: number, fill: string, weight = 400) => { c.font = font(size, weight); c.fillStyle = fill; c.fillText(s, x, y); };
 
   function draw(t: number) {
-    // Redraw only while something on screen is changing.
-    const frame = Math.min(Math.floor(t * 20), 20 * 9) + (ready ? 1000 : 0);
-    if (frame === last) return;
-    last = frame;
+    // Redraw only when something on screen has changed: a few more letters, or one step of a fade.
+    const fade = (from: number, speed: number, levels: number) => Math.round(Math.max(0, Math.min(1, (t - from) * speed)) * levels) / levels;
+    const letters = Math.min(120, Math.floor((Math.max(0, t - 0.1) * 90) / 4) * 4), shown = steps.map((_, i) => fade(1.5 + i * 0.55, 4, 3)), done = fade(3.8, 3, 3), reveal = fade(2.4, 1 / 1.3, 8);
+    const now = [letters, ...shown, done, ready && reveal].join();
+    if (now === last) return;
+    last = now;
     c.fillStyle = '#1b1c20'; c.fillRect(0, 0, W, H);
     c.fillStyle = '#17181b'; c.fillRect(0, 0, 268, H);
     c.fillStyle = '#2c2d32'; c.fillRect(268, 0, 2, H); c.fillRect(890, 0, 2, H);
@@ -37,17 +39,17 @@ export function createScreen(previewUrl: string, maxAnisotropy: number) {
 
     // prompt
     box(382, 70, 480, 142, 18, '#33343a');
-    const typed = Math.floor(Math.max(0, t - .1) * 90); let left = typed;
+    let left = letters;
     prompt.forEach((line, i) => { text(line.slice(0, Math.max(0, left)), 404, 108 + i * 34, 22, '#f4f2ef'); left -= line.length; });
 
     // steps
     steps.forEach((s, i) => {
-      const at = 1.5 + i * .55; if (t < at) return;
-      const y = 276 + i * 54; c.globalAlpha = Math.min(1, (t - at) * 4);
+      if (!shown[i]) return;
+      const y = 276 + i * 54; c.globalAlpha = shown[i];
       c.strokeStyle = '#8fc48a'; c.lineWidth = 3.5; c.beginPath(); c.moveTo(304, y - 7); c.lineTo(311, y); c.lineTo(323, y - 15); c.stroke();
       text(s, 342, y, 23, '#cfcdca'); c.globalAlpha = 1;
     });
-    if (t > 3.8) { c.globalAlpha = Math.min(1, (t - 3.8) * 3); text("It's ready. Pulling the camera back now.", 304, 520, 25, '#f4f2ef', 600); c.globalAlpha = 1; }
+    if (done) { c.globalAlpha = done; text("It's ready. Pulling the camera back now.", 304, 520, 25, '#f4f2ef', 600); c.globalAlpha = 1; }
     box(296, 838, 568, 122, 20, '#26272c'); text('Reply', 322, 884, 23, '#85838a');
     text('Claude', 322, 934, 19, '#b9b7b4', 600); text('Codex', 402, 934, 19, '#b9b7b4', 600);
     box(808, 906, 38, 38, 19, '#e58a4e'); c.strokeStyle = '#1b1c20'; c.lineWidth = 3.5; c.beginPath(); c.moveTo(827, 934); c.lineTo(827, 917); c.moveTo(819, 924); c.lineTo(827, 916); c.lineTo(835, 924); c.stroke();
@@ -58,7 +60,7 @@ export function createScreen(previewUrl: string, maxAnisotropy: number) {
     c.save(); c.beginPath(); c.roundRect(px, py, pw, ph, 14); c.clip();
     const g = c.createLinearGradient(0, py, 0, py + ph); g.addColorStop(0, '#8e93bd'); g.addColorStop(.6, '#e9a98c'); g.addColorStop(1, '#5a5570'); c.fillStyle = g; c.fillRect(px, py, pw, ph);
     if (ready) {
-      const reveal = Math.max(0, Math.min(1, (t - 2.4) / 1.3)); c.globalAlpha = reveal;
+      c.globalAlpha = reveal;
       const s = Math.max(pw / preview.width, ph / preview.height); c.drawImage(preview, px + (pw - preview.width * s) / 2, py + (ph - preview.height * s) / 2, preview.width * s, preview.height * s);
       c.globalAlpha = 1;
     }

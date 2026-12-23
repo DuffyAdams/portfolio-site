@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { links } from '$lib/content';
 
   const nav = [
@@ -7,14 +8,15 @@
     { href: '#about', label: 'About' },
     { href: '#contact', label: 'Contact' }
   ];
-  let scrollY = $state(0);
-  let height = $state(1);
+  let solid = $state(false);
+  onMount(() => check());
+  const check = () => (solid = scrollY > innerHeight * 0.6);
 </script>
 
-<svelte:window bind:scrollY bind:innerHeight={height} />
+<svelte:window onscroll={check} onresize={check} />
 
 <a class="skip" href="#projects">Skip to projects</a>
-<header class:solid={scrollY > height * 0.6}>
+<header class:solid>
   <a class="name" href="#top">Duffy Adams</a>
   <nav aria-label="Main">
     {#each nav as item}<a href={item.href}>{item.label}</a>{/each}

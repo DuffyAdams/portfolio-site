@@ -15,7 +15,7 @@ export function createSignals(wires: number[][][]) {
     k.fillStyle = m.out ? '#ffb066' : '#7ff0c4'; k.beginPath(); k.roundRect(4, 4, w - 8, 104, 30); k.fill();
     k.font = font; k.fillStyle = '#1b1730'; k.fillText(m.text, 38, 80);
     const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace;
-    const s = new Sprite(new SpriteMaterial({ map: t, transparent: true, depthWrite: false })); s.scale.set((w / 112) * 0.82, 0.82, 1); group.add(s); trash.push(t, s.material); return s;
+    const s = new Sprite(new SpriteMaterial({ map: t, transparent: true, alphaTest: 0.35 })); s.scale.set((w / 112) * 0.66, 0.66, 1); group.add(s); trash.push(t, s.material); return s;
   });
   return {
     group,
@@ -24,7 +24,7 @@ export function createSignals(wires: number[][][]) {
       call.forEach((m, i) => {
         const u = ((((time - m.at) % LOOP) + LOOP) % LOOP) / TRAVEL, s = labels[i]; s.visible = u < 1; if (!s.visible) return;
         const e = u * u * (3 - 2 * u), from = m.out ? BOOTH : FAR, to = m.out ? FAR : BOOTH;
-        curves[m.out ? 0 : 1].getPoint(from + (to - from) * e, p); s.position.set(p.x, p.y + (m.out ? 0.62 : -0.62), p.z); s.material.opacity = show * Math.min(1, u * 9, (1 - u) * 9);
+        curves[m.out ? 0 : 1].getPoint(from + (to - from) * e, p); s.position.set(p.x, p.y + (m.out ? 0.55 : -0.55), p.z); s.material.opacity = show * Math.min(1, u * 9, (1 - u) * 9);
       });
     },
     dispose() { trash.forEach((x) => x.dispose()); }

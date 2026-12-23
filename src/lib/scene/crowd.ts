@@ -1,4 +1,5 @@
-import { BufferAttribute, BufferGeometry, Color, InstancedBufferAttribute, InstancedMesh, Matrix4, Object3D } from 'three';
+import { BufferAttribute, BufferGeometry, Color, CylinderGeometry, InstancedBufferAttribute, InstancedMesh, Matrix4, Object3D } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Material, PerspectiveCamera, Scene, Vector3 } from 'three';
 
 export type Level = { geometry: BufferGeometry; /** used up to this distance from the camera */ until: number };
@@ -106,4 +107,14 @@ export function createGulls(material: Material) {
   const homes = [[-6, 5, 66], [10, 7, 74], [26, 6, 70], [-20, 6, 62], [2, 4.5, 30], [-10, 7, 8], [-26, 6, 26], [40, 8, 10]], mesh = new InstancedMesh(g, material, homes.length * 3), m = new Matrix4();
   homes.forEach(([x, y, z], i) => { for (let k = 0; k < 3; k++) mesh.setMatrixAt(i * 3 + k, m.makeTranslation(x + k * 1.3, y + k * 0.7, z - k * 1.1)); });
   mesh.frustumCulled = false; return { mesh, dispose() { g.dispose(); mesh.dispose(); } };
+}
+
+/** A street lantern: a frosted glass body between a collar and a pointed cap. */
+export function createLantern() {
+  const part = (top: number, bottom: number, height: number, y: number, colour: string) => {
+    const g = new CylinderGeometry(top, bottom, height, 8, 1).translate(0, y + height / 2, 0), c = new Color(colour).convertLinearToSRGB(), n = g.attributes.position.count, color = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) color.set([c.r, c.g, c.b, 1], i * 4);
+    g.setAttribute('color', new BufferAttribute(color, 4)); g.deleteAttribute('uv'); return g;
+  };
+  return mergeGeometries([part(0.05, 0.034, 0.03, 0, '#3c4148'), part(0.078, 0.05, 0.13, 0.03, '#f4e6c8'), part(0.03, 0.1, 0.05, 0.16, '#3c4148'), part(0.004, 0.014, 0.04, 0.21, '#3c4148')]);
 }

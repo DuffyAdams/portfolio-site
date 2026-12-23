@@ -3,17 +3,15 @@ import {
   Matrix4, Mesh, MeshBasicMaterial, NeutralToneMapping, NoColorSpace, Object3D, PerspectiveCamera, PlaneGeometry, Quaternion, Scene, ShaderMaterial,
   SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace, Texture, TextureLoader, Vector2, Vector3, VideoTexture, WebGLRenderer, WebGLRenderTarget
 } from 'three';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import type { Points } from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { createFerry } from './ferry';
-import { createCrowd, createGulls, createWalkers, DETAIL, MIRROR, tiles } from './crowd';
-import { bakedFragment, bakedVertex, gullFragment, gullVertex, lensFragment, paneFragment, propFragment, propVertex, skyFragment, surfFragment, surfVertex, waterFragment, waterVertex } from './glsl';
+import { createCrowd, createGulls, createLantern, createWalkers, DETAIL, MIRROR, tiles } from './crowd';
+import { bakedFragment, bakedVertex, gullFragment, gullVertex, paneFragment, propFragment, propVertex, skyFragment, surfFragment, surfVertex, waterFragment, waterVertex } from './glsl';
 import { createGrain } from './grain';
 import { loadFigures } from './figures';
 import { createFireworks, createLamps } from './glow';
+import { createLens } from './lens';
 import { asset, loadCity } from './load';
 import { createMaps } from './maps';
 import { createScreen } from './screen';
@@ -22,36 +20,37 @@ import { createBeams, createStreets } from './streets';
 import { createTerrain, suburbLights } from './terrain';
 import { createTraffic } from './traffic';
 
-type Shot = { at: [number, number, number]; look: [number, number, number]; fov: number; shift: [x: number, y: number]; tall: [x: number, y: number]; focus: number; blur: number; night?: number; hop?: number };
+type Shot = { at: [number, number, number]; look: [number, number, number]; fov: number; shift: [x: number, y: number]; tall: [x: number, y: number]; focus: number; zone: number; blur: number; night?: number; hop?: number };
 
 // Camera stops. Coordinates are three.js space: +x right, +y up, -z toward downtown.
+// focus is the distance that is sharp, zone how far around it stays sharp, blur how strong the lens is beyond that.
 // night runs 0 to 1 across the evening; hop lifts the camera over whatever sits between this stop and the next.
 export const shots: Shot[] = [
-  { at: [-2.6, 4.3, 49], look: [1.4, 4.5, 0], fov: 32, shift: [0.1, 0.13], tall: [-0.16, 0.16], focus: 0.32, blur: 0.8 },
-  { at: [-5, 8.5, -6], look: [-1, 6.4, -60], fov: 32, shift: [0.17, 0], tall: [0, -0.12], focus: 0.42, blur: 0.9 },
-  { at: [50, 1.5, 17], look: [45, 4.6, -12], fov: 32, shift: [-0.12, 0], tall: [0, -0.1], focus: 0.5, blur: 0.6 },
-  { at: [54.5, 9.2, 6], look: [41, 5.2, -18], fov: 30, shift: [-0.12, 0], tall: [0, -0.12], focus: 0.45, blur: 1 },
-  { at: [75, 11.5, -20], look: [-20, 11, 40], fov: 33, shift: [0.02, 0.09], tall: [0, 0.05], focus: 0.4, blur: 0.6, night: 0.04 },
+  { at: [-2.6, 4.3, 49], look: [1.4, 4.5, 0], fov: 32, shift: [0.1, 0.13], tall: [-0.16, 0.16], focus: 40, zone: 0.82, blur: 0.7 },
+  { at: [-5, 8.5, -6], look: [-1, 6.4, -60], fov: 32, shift: [0.17, 0], tall: [0, -0.12], focus: 60, zone: 0.6, blur: 0.8 },
+  { at: [50, 1.5, 17], look: [45, 4.6, -12], fov: 32, shift: [-0.12, 0], tall: [0, -0.1], focus: 33, zone: 0.45, blur: 0.7 },
+  { at: [54.5, 9.2, 6], look: [41, 5.2, -18], fov: 30, shift: [-0.12, 0], tall: [0, -0.12], focus: 32, zone: 0.5, blur: 0.8 },
+  { at: [75, 11.5, -20], look: [-20, 11, 40], fov: 33, shift: [0.02, 0.09], tall: [0, 0.05], focus: 60, zone: 0.7, blur: 0.6, night: 0.04 },
   // FLEX on Coronado Beach, then in close
-  { at: [14.5, 5, 99], look: [20, 5, 58], fov: 35, shift: [0.13, 0], tall: [-0.04, -0.12], focus: 0.4, blur: 0.7, night: 0.07 },
-  { at: [26.5, 3.4, 84], look: [28.4, 3.9, 61], fov: 31, shift: [0.15, 0], tall: [-0.06, -0.14], focus: 0.45, blur: 0.8, night: 0.16, hop: 9 },
+  { at: [14.5, 5, 99], look: [20, 5, 58], fov: 35, shift: [0.13, 0], tall: [-0.04, -0.12], focus: 40, zone: 0.4, blur: 0.8, night: 0.07 },
+  { at: [28.9, 3.4, 84], look: [30.6, 3.9, 61], fov: 31, shift: [0.18, 0], tall: [0.12, -0.14], focus: 24, zone: 0.35, blur: 0.9, night: 0.16, hop: 9 },
   // the DialDev phone booth
-  { at: [-33, 2.2, 45], look: [-25, 4.9, 20], fov: 31, shift: [-0.13, 0], tall: [0, -0.13], focus: 0.5, blur: 0.5, night: 0.66, hop: 7 },
+  { at: [-33, 2.2, 45], look: [-25, 4.9, 20], fov: 31, shift: [-0.13, 0], tall: [0, -0.13], focus: 24, zone: 0.35, blur: 0.85, night: 0.66, hop: 7 },
   // SDSU, over downtown, Chula Vista
-  { at: [-102, 3.3, -71], look: [-76, 4, -73.4], fov: 33, shift: [0.12, 0], tall: [-0.12, -0.13], focus: 0.45, blur: 0.6, night: 0.86 },
-  { at: [6, 24, 22], look: [-1, 7, -62], fov: 34, shift: [0, 0], tall: [0, 0], focus: 0.45, blur: 0.8, night: 0.96 },
-  { at: [113.4, 2.1, -33.1], look: [95, 3.9, -38.4], fov: 35, shift: [-0.13, 0], tall: [0, -0.12], focus: 0.5, blur: 0.5, night: 1 },
+  { at: [-102, 3.3, -71], look: [-76, 4, -73.4], fov: 33, shift: [0.12, 0], tall: [-0.12, -0.13], focus: 26, zone: 0.4, blur: 0.75, night: 0.86 },
+  { at: [6, 24, 22], look: [-1, 7, -62], fov: 34, shift: [0, 0], tall: [0, 0], focus: 70, zone: 0.6, blur: 0.7, night: 0.96 },
+  { at: [113.4, 2.1, -33.1], look: [95, 3.9, -38.4], fov: 35, shift: [-0.13, 0], tall: [0, -0.12], focus: 14, zone: 0.4, blur: 0.8, night: 1 },
   // the end of the pier
-  { at: [-10, 4.4, 111], look: [-13, 7.4, 50], fov: 31, shift: [0.09, 0.02], tall: [0.02, -0.12], focus: 0.36, blur: 0.5, night: 1 }
+  { at: [-10, 4.4, 111], look: [-13, 7.4, 50], fov: 31, shift: [0.09, 0.02], tall: [0.02, -0.12], focus: 80, zone: 0.95, blur: 0.7, night: 1 }
 ];
-const FLEX = 5, CALL = 7, PIER = 11;
-const close: Shot = { at: [2.42, 2.75, 35.0], look: [3.5, 1.9, 27.6], fov: 34, shift: [0.175, 0], tall: [0, 0.2], focus: 0.5, blur: 0.25 };
+const FLEX = 5, CALL = 7, PIER = 11, PULL = 11;
+const close: Shot = { at: [2.42, 2.75, 35.0], look: [3.5, 1.9, 27.6], fov: 34, shift: [0.175, 0], tall: [0, 0.2], focus: 7.4, zone: 0.12, blur: 1 };
 
 export type World = { loaded: Promise<unknown>; setProgress(p: number): void; setVisible(v: boolean): void; dispose(): void; lighten(): void; debug(p: number, time?: number): { triangles: number; calls: number } };
 
 export async function createWorld(canvas: HTMLCanvasElement, options: { small: boolean; reduced: boolean; onReady(): void }): Promise<World> {
   const { small, reduced } = options;
-  const renderer = new WebGLRenderer({ canvas, antialias: small, powerPreference: 'high-performance' });
+  const renderer = new WebGLRenderer({ canvas, powerPreference: 'high-performance' });
   renderer.toneMapping = NeutralToneMapping;
   renderer.toneMappingExposure = 0.86;
   const maxRatio = small ? 1.6 : 1.75;
@@ -107,11 +106,13 @@ export async function createWorld(canvas: HTMLCanvasElement, options: { small: b
     createCrowd(scene, [{ geometry: props.person, until: 80 }], meta.people, propMaterial(), { tints: ['#e0703c', '#f3ead9', '#4c7a94', '#d9a441', '#8b2d27'], radius: 0.4 }),
     createCrowd(scene, [{ geometry: props.car, until: 100 }], meta.cars, flat, { tints: ['#f3f1ec', '#d8d9db', '#2d3036', '#9ea3a8', '#8b2d27', '#f3f1ec', '#2c4a6d', '#5f7160'], radius: 0.5 })
   ];
+  // lanterns on top of the lamp posts along the waterfront
+  crowds.push(createCrowd(scene, [{ geometry: keep(createLantern()), until: small ? 45 : 90 }], meta.lamps.filter(([, y, , kind]) => kind === 0 && y > 1.05 && y < 1.3).map(([x, y, z]) => [x, y - 0.1, z, 1, 0.9, 0, 2.4]), flat, { tints: ['#fff'], radius: 0.3 }));
   const walkers = createWalkers(scene, props.person, propMaterial(0, 0.1, 1), meta.walks); track.push(walkers, ...crowds);
   instances(props.boat, meta.boats, propMaterial(), ['#f4f1ea']);
   const sailing = Array.from({ length: 11 }, (_, i) => [[-24, 4], [-9, -20], [12, 6], [21, -14], [-44, -8], [-16, 15], [6, -26], [29, 9], [-58, 8], [62, 18], [74, -6]][i]);
   const hulls = instances(props.boat, sailing.map(([x, z]) => [x, 0, z, 1.35, 1]), flat, ['#f4f1ea']);
-  const sails = instances(props.sail, sailing.map(([x, z]) => [x, 0, z, 1.35, 1]), propMaterial(0, 0.7), ['#fffaf0', '#fffaf0', '#e8a07a', '#fffaf0', '#8fb3c4']);
+  const sails = instances(props.sail, sailing.map(([x, z]) => [x, 0, z, 1.35, 1]), propMaterial(0, 0.7), ['#ece4d6', '#ece4d6', '#d8906c', '#ece4d6', '#83a6b8']);
   const jet = instances(props.plane, [[0, -50, 0, 1, 1]], flat, ['#fff']);
   keep(props.car);
   const traffic = createTraffic(props.car, flat, meta.bridge); traffic.mesh.layers.set(DETAIL); jet.layers.set(DETAIL); scene.add(traffic.mesh);
@@ -199,7 +200,7 @@ export async function createWorld(canvas: HTMLCanvasElement, options: { small: b
 
   // ---- the giant phone: FLEX's own tour video
   const video = document.createElement('video'); Object.assign(video, { muted: true, loop: true, playsInline: true, preload: 'none' }); video.setAttribute('playsinline', '');
-  const phoneMaterial = keep(new MeshBasicMaterial({ color: new Color(1.12, 1.12, 1.12) })), phoneGeometry = keep(new BufferGeometry());
+  const phoneMaterial = keep(new MeshBasicMaterial({ color: new Color(1.12, 1.12, 1.12) })), filmMaterial = keep(phoneMaterial.clone()), phoneGeometry = keep(new BufferGeometry()); { const t = new VideoTexture(video); t.colorSpace = SRGBColorSpace; filmMaterial.map = keep(t); }
   {
     const [bl, br, , tl] = meta.phone.map((c) => new Vector3(c[0], c[1], c[2])), across = br.clone().sub(bl), upward = tl.clone().sub(bl), ratio = across.length() / upward.length(), r = 0.13;
     const at: number[] = [], uv: number[] = [], idx: number[] = [], add = (u: number, v: number) => { const p = bl.clone().addScaledVector(across, u).addScaledVector(upward, v); at.push(p.x, p.y, p.z); uv.push(u, v); };
@@ -215,25 +216,18 @@ export async function createWorld(canvas: HTMLCanvasElement, options: { small: b
 
   // ---- output
   const size = new Vector2();
-  let composer: EffectComposer | undefined, lens: ShaderPass | undefined;
-  if (!small) {
-    composer = new EffectComposer(renderer, new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 }));
-    composer.addPass(new RenderPass(scene, camera));
-    composer.addPass(new UnrealBloomPass(new Vector2(1, 1), 0.18, 0.5, 1.35));
-    lens = new ShaderPass(new ShaderMaterial({ uniforms: { tDiffuse: { value: null }, uRes: { value: new Vector2(1, 1) }, uFocus: { value: 0.4 }, uAmount: { value: 1 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: lensFragment }));
-    composer.addPass(lens); track.push(composer);
-  }
+  const lens = keep(createLens(renderer, scene, camera, small));
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     size.set(w, h); renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
-    composer?.setPixelRatio(ratio); composer?.setSize(w, h); lens?.uniforms.uRes.value.set(w * ratio, h * ratio);
+    lens.resize(w * ratio, h * ratio);
   }
   resize();
   const observer = new ResizeObserver(resize); observer.observe(canvas);
 
   // ---- camera
-  let target = 0, progress = 0, intro = reduced ? 1 : 0, clock = 0, visible = true, stopped = false, frame = 0, previous = 0;
+  let target = 0, progress = 0, speed = 0, intro = reduced ? 1 : 0, clock = 0, visible = true, stopped = false, frame = 0, previous = 0;
   const pointer = new Vector2(), eased = new Vector2();
   const onPointer = (e: PointerEvent) => { if (e.pointerType === 'mouse') pointer.set(e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5); };
   if (!reduced) addEventListener('pointermove', onPointer, { passive: true });
@@ -271,7 +265,7 @@ export async function createWorld(canvas: HTMLCanvasElement, options: { small: b
     camera.setViewOffset(size.x, size.y, -sx * size.x, -sy * size.y, size.x, size.y);
     uPixels.value = (size.y * ratio) / (2 * Math.tan((camera.fov * Math.PI) / 360));
     camera.updateMatrixWorld(); for (const c of crowds) c.update(camera); walkers.update(clock, camera.position);
-    if (lens) { lens.uniforms.uFocus.value = from((s) => s.focus); lens.uniforms.uAmount.value = from((s) => s.blur); }
+    lens.focus(Math.exp(from((s) => Math.log(s.focus))), from((s) => s.zone), from((s) => s.blur));
   }
 
   let lastWish = 99; const from = new Vector3(), to = new Vector3();
@@ -306,15 +300,16 @@ export async function createWorld(canvas: HTMLCanvasElement, options: { small: b
     lastWish = wish;
     const beat = (clock * 2.4) % 1; flashers[0].material.opacity = beat < 0.45 ? 1 : 0.05; flashers[1].material.opacity = beat >= 0.5 && beat < 0.95 ? 1 : 0.05;
   }
-  const render = () => { reflect.call(water, renderer, scene, camera); if (composer) composer.render(); else renderer.render(scene, camera); };
+  const render = () => { reflect.call(water, renderer, scene, camera); lens.render(); };
 
-  let slow = 0, steps = 0;
+  let slow = 0, steps = 0, settled = false;
   /** For devices that can't keep up: first the finest extras go, then resolution. */
   function lighten() {
     if (++steps === 1) {
       sky.uFine.value = 0; terrain.mesh.layers.set(DETAIL); streets.thin(); for (const l of leafy) l.uniforms.uLeaf.value = 0;
       water.getRenderTarget().setSize(mirror[0] * 0.625, mirror[1] * 0.625); if (ratio > 1) ratio = Math.max(0.85, ratio * 0.75);
     } else ratio = Math.max(0.7, ratio * 0.8);
+    if (small || steps > 1) lens.sharpen();
     resize();
   }
   function tick(now: number) {
@@ -323,12 +318,19 @@ export async function createWorld(canvas: HTMLCanvasElement, options: { small: b
     // Real elapsed time, so the opening takes the same few seconds on a slow device.
     const dt = Math.min((now - previous) / 1000, 0.6); previous = now;
     clock += reduced ? 0 : dt;
-    slow = dt > 0.03 ? slow + 1 : Math.max(0, slow - 0.5);
+    // While things are still loading, only a device that is badly behind counts as slow.
+    slow = dt > (settled ? 0.03 : 0.075) ? slow + 1 : Math.max(0, slow - 0.5);
     if (slow > 50 && steps < 3) { slow = 0; lighten(); }
     if (!reduced && intro < 1 && clock > 2.5) intro = Math.min(1, intro + dt / (target > 0.05 ? 0.9 : 3.4));
     if (target > 0.05 && clock < 2.5) clock = 2.5;
     if (lamplit) lamplight = reduced ? 1 : Math.min(1, lamplight + dt / 1.2);
-    progress += (target - progress) * (reduced ? 1 : 1 - Math.exp(-dt * 5));
+    if (reduced) progress = target;
+    else {
+      // A spring that never overshoots. It eases into and out of every change, so uneven scroll steps don't show, and one slow frame can't become a leap.
+      const t = Math.min(dt, 0.1), gap = progress - target, pull = (speed + PULL * gap) * t, fade = Math.exp(-PULL * t);
+      speed = (speed - PULL * pull) * fade; progress = target + (gap + pull) * fade;
+      if (Math.abs(target - progress) < 1e-5) { progress = target; speed = 0; }
+    }
     eased.lerp(pointer, 1 - Math.exp(-dt * 3));
     if (intro < 1 || progress < 0.7) screen.draw(reduced ? 9 : clock * 1.65);
     animate(dt); aim(); render();
@@ -336,6 +338,9 @@ export async function createWorld(canvas: HTMLCanvasElement, options: { small: b
   }
   // With reduced motion the scene only redraws when the page scrolls.
   const schedule = () => { if (!frame && !stopped && (!reduced || Math.abs(target - progress) > 0.001)) frame = requestAnimationFrame(tick); };
+  const jump = () => { progress = target; speed = 0; };
+  /** Behind the page the picture stays still, but it should already show the right place when the page moves away. */
+  const still = () => { if (!frame && !stopped) frame = requestAnimationFrame(() => { frame = 0; if (stopped) return; animate(0); aim(); render(); wake(); }); };
   const wake = () => { if (!frame && !stopped && visible && !document.hidden) { previous = performance.now(); frame = requestAnimationFrame(tick); } };
   document.addEventListener('visibilitychange', wake);
   if (reduced) { screen.draw(9); addEventListener('resize', wake); }
@@ -344,6 +349,21 @@ export async function createWorld(canvas: HTMLCanvasElement, options: { small: b
   const settle = (t: Texture) => { t.colorSpace = NoColorSpace; t.generateMipmaps = false; t.minFilter = LinearFilter; renderer.initTexture(t); return keep(t); };
   // One upload per frame keeps scrolling smooth while these arrive.
   const breathe = () => new Promise((done) => setTimeout(done, 60));
+  /** Sends every model and shader to the graphics card a little at a time, so nothing has to load the moment it scrolls into view. */
+  async function warm() {
+    const all: Mesh[] = [], tiny = new WebGLRenderTarget(1, 1, { type: HalfFloatType }); scene.traverse((o) => { if (((o as Mesh).isMesh || (o as Points).isPoints || (o as Sprite).isSprite) && o !== water) all.push(o as Mesh); });
+    const shown = all.map((o) => o.visible), reveal = () => all.forEach((o) => (o.visible = true)), restore = () => all.forEach((o, i) => (o.visible = shown[i]));
+    phone.material = filmMaterial; reveal(); renderer.setRenderTarget(tiny); const video = renderer.compileAsync(phone, camera); phone.material = phoneMaterial; const compiled = Promise.all([video, renderer.compileAsync(scene, camera)]); renderer.setRenderTarget(null); restore();
+    await compiled.catch(() => {});
+    for (const o of all) {
+      await new Promise(requestAnimationFrame); if (stopped) break;
+      const { visible, frustumCulled } = o; o.visible = true; o.frustumCulled = false;
+      renderer.setRenderTarget(tiny); renderer.render(o, camera); renderer.setRenderTarget(null); o.visible = visible; o.frustumCulled = frustumCulled;
+    }
+    // Whatever the video needs too, so it can start without a hitch.
+    if (!stopped) { phone.material = filmMaterial; renderer.setRenderTarget(tiny); renderer.render(phone, camera); renderer.setRenderTarget(null); phone.material = phoneMaterial; }
+    tiny.dispose();
+  }
   async function loadRest() {
     const rest = await loadCity(asset('stops.bin')); if (stopped) return;
     for (const name of later) {
@@ -359,24 +379,26 @@ export async function createWorld(canvas: HTMLCanvasElement, options: { small: b
       const t = settle(await picture(asset(`${name}-n.webp`))); if (stopped) return;
       baked[name].uniforms.uLamps.value = t; await breathe();
     }
-    lamplit = true; wake();
-    if (reduced) return;
+    lamplit = true; wake(); await warm(); if (stopped || reduced) return;
     video.src = asset('flex-tour.mp4');
-    video.addEventListener('playing', () => { if (stopped || phoneMaterial.map !== poster) return; const t = new VideoTexture(video); t.colorSpace = SRGBColorSpace; phoneMaterial.map = keep(t); phoneMaterial.needsUpdate = true; }, { once: true });
+    video.addEventListener('playing', () => { if (!stopped) phone.material = filmMaterial; }, { once: true });
   }
 
   // Compile every shader and draw once before showing anything.
   animate(0); aim(); render();
   previous = performance.now(); frame = requestAnimationFrame(tick); options.onReady();
-  const loaded = loadRest().catch((error) => console.error(error));
+  const loaded = loadRest().catch((error) => console.error(error)).then(() => { slow = 0; settled = true; });
 
   return {
     loaded, lighten,
-    setProgress(p) { target = Math.max(0, Math.min(shots.length - 1, p)); if (reduced) wake(); },
+    setProgress(p) {
+      target = Math.max(0, Math.min(shots.length - 1, p));
+      if (reduced) wake(); else if (!visible && Math.abs(target - progress) > 0.6) { jump(); still(); }
+    },
     setVisible(v) {
       if (v === visible) return; visible = v;
       // Coming back from behind the page, start at the right stop instead of flying across town.
-      if (v) { if (Math.abs(target - progress) > 0.6) progress = target; wake(); } else film(false);
+      if (v) { if (Math.abs(target - progress) > 0.6) jump(); wake(); } else film(false);
     },
     debug(p, time = 12) { stopped = true; cancelAnimationFrame(frame); intro = p < 0 ? 1 + p : 1; progress = target = Math.max(0, p); clock = time; lamplight = lamplit ? 1 : 0; screen.draw(time * 1.65); animate(0.03); aim();
       renderer.info.autoReset = false; renderer.info.reset(); render(); return { triangles: renderer.info.render.triangles, calls: renderer.info.render.calls };

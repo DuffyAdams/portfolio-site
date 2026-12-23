@@ -10,7 +10,7 @@ const points = (count: number, uniforms: Record<string, IUniform>) => {
 };
 
 // Colour and size for each kind of lamp in scene/build.py
-const kinds: Record<number, [string, number]> = { 0: ['#ffb067', 1.5], 1: ['#ffc98a', 0.55], 2: ['#ffd9ac', 1.4], 4: ['#ff3a24', 1.6], 7: ['#ffc07c', 0.85], 8: ['#ffe2bd', 0.95], 9: ['#fff1d6', 3.4], 10: ['#ffe9c0', 0.34], 11: ['#ffb8c8', 0.8], 14: ['#ffb067', 1.15], 15: ['#ffcf94', 0.3], 20: ['#ffb873', 1.25], 21: ['#fff0d8', 1.1], 22: ['#ff8a5a', 1] };
+const kinds: Record<number, [string, number]> = { 0: ['#ffb067', 1.5], 1: ['#ffc98a', 0.55], 2: ['#ffd9ac', 1.4], 4: ['#ff3a24', 1.6], 7: ['#ffc07c', 0.85], 8: ['#ffe2bd', 0.95], 9: ['#fff1d6', 3.4], 10: ['#ffe9c0', 0.34], 11: ['#3a2228', 1.6], 14: ['#c97f42', 1.05], 15: ['#ffcf94', 0.3], 20: ['#ffb873', 1.25], 21: ['#fff0d8', 1.1], 22: ['#ff8a5a', 1] };
 
 /** Every street lamp, string light and bridge light in the city. */
 export function createLamps(rows: number[][], uniforms: Record<string, IUniform>) {

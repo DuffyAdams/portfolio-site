@@ -397,6 +397,9 @@ def laptop():
     outer = rounded(0, 1.75, 5.4, 3.5, .28)
     g.prism(outer, -.1, 0, alu, top='#0b0b0d')
     g.poly([(p[0], p[1], -.1) for p in reversed(outer)], alu)
+    # a setting sun on the back, lit after dark
+    for shape in ([(.5 * math.cos(a), 1.72 + .5 * math.sin(a)) for a in [math.pi * k / 20 for k in range(21)]], rect(0, 1.6, 1, .09), rect(0, 1.42, .66, .09), rect(0, 1.24, .32, .09)):
+        g.poly([(p[0], p[1], -.104) for p in reversed(shape)], '#ffe2b0', GLOW)
     w, h = 5.12, 3.2
     scr = [lid @ Vector((u, v, .012)) for u, v in ((-w / 2, 1.78 - h / 2), (w / 2, 1.78 - h / 2), (w / 2, 1.78 + h / 2), (-w / 2, 1.78 + h / 2))]
     g.m = Matrix.Identity(4)

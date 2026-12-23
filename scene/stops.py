@@ -143,7 +143,7 @@ def gym(g):
     g.m = old
     for i in range(3): g.cyl(px + .22 + i * .15, py - .3 + i * .16, .17, z + .575 + i * .02, z + .67 + i * .02, '#e0792b', n=10, top='#f0953f')
     for i in range(6): g.box(px - .42 + i * .055, py - .36, .035, .5, z + .575, z + .63, '#5e8f3c', rot=.2 + (i % 3) * .1)
-    g.cyl(px - .62, py - 1.02, .13, z + .5, z + .95, '#a9cfe0', n=10, taper=1.15)
+    cx_, cy_ = px - .62, py - 1.02; g.cyl(cx_, cy_, .13, z + .5, z + .86, '#9fd0e6', n=28, taper=1.12, top='#e6f4f8'); g.cyl(cx_, cy_, .148, z + .84, z + .95, '#dbe9ee', n=28, taper=1.02, top='#c4dde6')
     # posts and string lights round the deck
     posts = [(x0 + .3, y0 + .3), (x0 + .3, y1 - .3), (x1 - .3, y1 - .3), (x1 - .3, y0 + .3)]
     for x, y in posts: g.cyl(x, y, .07, z, 4.6, '#6b4b32', n=6)
@@ -285,6 +285,13 @@ SDSU = at(-76, 78, .07, -math.pi / 2 + .12)
 def campus(g):
     m = SDSU; g.m = m; wall, tile = '#f3e6d2', '#b9573d'
     g.prism(rect(-2, -9, 46, 34), -.02, 0, GRASS)
+    # a tree-lined green between the campus and the first city blocks
+    L = random.Random(7); g.m = Matrix.Identity(4); g.prism(rect(-63.4, 77, 9.4, 43), .045, .064, GRASS); g.prism(rect(-63.4, 77, 1.1, 43), .064, .075, '#dccbb0')
+    for k in range(15):
+        for s_ in (-1, 1):
+            if L.random() < .8: trees.append((-63.4 + s_ * L.uniform(1.4, 4), 57.5 + k * 2.8 + L.uniform(-.8, .8), .06, L.uniform(.9, 1.6)))
+    for k in range(6): lamppost(g, -63.4 + (.8 if k % 2 else -.8), 59 + k * 7.2, 1.15)
+    g.m = m
     g.prism([(-1.1, -26), (1.1, -26), (1.1, -2.4), (-1.1, -2.4)], 0, .03, '#dccbb0'); g.prism(ring(0, -10.5, 3.4, 3.4, 32), 0, .035, '#dccbb0'); g.prism(rect(0, -3.2, 17, 1.6), 0, .032, '#dccbb0')
     # main hall and wings
     g.box(0, 1.4, 9.4, 3, 0, 2.5, wall, PUNCH, cap=False, bay=.62, floor=.62); g.gable(0, 1.4, 9.4, 3, 2.5, .95, tile, wall=wall, over=.16)
@@ -324,12 +331,13 @@ def campus(g):
             k = max(1, round(math.dist((x0, y0), (x1, y1)) / .213))
             for i in range(k): lamp(lm, cx - .625 + x0 + (x1 - x0) * i / k, -.53, y0 + (y1 - y0) * i / k, 10)
         if ch != 'D': lamp(lm, cx - .625 + line[ch][-1][0], -.53, line[ch][-1][1], 10)
-    cap = lm @ at(s[3], -.25, 1.72, .5) @ Matrix.Rotation(.16, 4, 'Y') ; g.m = cap
-    g.cyl(0, 0, .42, 0, .3, '#1a1b20', n=14); g.box(0, 0, 1.35, 1.35, .3, .37, '#2b2c35', rot=.3, base=True); g.cyl(0, 0, .06, .37, .42, '#d9a441', n=8)
+    # tipped forward so you can see the board from the lawn
+    cap = lm @ at(s[3], -.22, 1.66, .5) @ Matrix.Rotation(.12, 4, 'Y') @ Matrix.Rotation(.5, 4, 'X'); g.m = cap; lamp(lm, s[3] - .3, -2.2, 3.3, 12)
+    g.cyl(0, 0, .42, 0, .3, '#2a2c38', n=18); g.box(0, 0, 1.35, 1.35, .3, .37, '#454a5e', rot=.3, base=True); g.cyl(0, 0, .06, .37, .42, '#d9a441', n=8)
     tube(g, [(0, 0, .4), (.4, -.42, .41), (.62, -.66, .3), (.66, -.7, -.1)], .025, '#d9a441', 5); g.cyl(.66, -.7, .05, -.32, -.08, '#d9a441', n=6)
     g.m = m
     for s_ in (-1, 1):
-        for i in range(6): lamppost(g, s_ * 1.6, -5 - i * 3.6 if i else -4.4, 1.25)
+        for i in range(6 if s_ < 0 else 5): lamppost(g, s_ * 1.6, -5 - i * 3.6 if i else -4.4, 1.25)  # a sixth on that side would stand in the camera's way
         for i in range(5):
             if s_ == 1 and i < 4: continue
             q = m @ Vector((s_ * 2.8, -6.3 - i * 3.7, 0)); palms.append((q.x, q.y, .07, Q.uniform(1.5, 1.9)))
@@ -353,7 +361,7 @@ def campus(g):
     fy = -10.5; g.cyl(0, fy, .95, .03, .26, '#e6d5bc', n=24, top='#cfc0a8'); g.cyl(0, fy, .82, .2, .265, '#4fa9b8', n=24); g.cyl(0, fy, .13, .2, .62, '#e6d5bc', n=10); g.cyl(0, fy, .2, .62, .7, '#e6d5bc', n=16, taper=2.1, top='#4fa9b8', base=True); g.cyl(0, fy, .05, .7, .95, '#e6d5bc', n=8)
     lamp(m, 0, fy, 1.15, 12); [lamp(m, .62 * math.cos(k * math.pi / 4), fy + .62 * math.sin(k * math.pi / 4), .3, 15) for k in range(8)]
     for s_ in (-1, 1):
-        for i in range(6): y = -5 - i * 3.6 if i else -4.4; g.box(s_ * 1.76, y, .24, .015, .62, 1.12, ['#a5132b', '#1f2126'][i % 2], base=True); g.box(s_ * 1.74, y, .3, .02, 1.12, 1.14, '#3c4148')
+        for i in range(6 if s_ < 0 else 5): y = -5 - i * 3.6 if i else -4.4; g.box(s_ * 1.76, y, .24, .015, .62, 1.12, ['#a5132b', '#e6dcc8'][i % 2], base=True); g.box(s_ * 1.74, y, .3, .02, 1.12, 1.14, '#3c4148')
     for x in range(26):
         q = lm @ Vector((-3 + x * .24, -.86 + E.uniform(-.1, .1), 0)); r = E.uniform(.07, .12); old = g.m; g.m = at(q.x, q.y, .05); g.cyl(0, 0, r, 0, E.uniform(.1, .2), E.choice(['#5f7d3c', '#6d8a44']), n=6, taper=.7, top=E.choice(['#d9573f', '#f4c84a', '#f4efe6', '#c8507a'])); g.m = old
     g.m = Matrix.Identity(4)
@@ -395,7 +403,8 @@ def chula(g):
             for k in range(2): house(g, s * (3.3 + k * 2.6), 9 + i * 2.1, math.pi / 2 + Q.uniform(-.05, .05), z=.02, s=1.15)
         for i in range(7): house(g, s * 7.6, -9 + i * 2.6, Q.uniform(-.05, .05) + math.pi / 2, z=.02, s=1.2)
         for i in range(9):
-            q = m @ Vector((s * 1.52, -7.9 + i * 3.1 + (1.2 if abs(-7.9 + i * 3.1) < 1.8 else 0), 0)); palms.append((q.x, q.y, .07, Q.uniform(1.45, 1.75)))
+            q = m @ Vector((s * 1.52, -7.9 + i * 3.1 + (1.2 if abs(-7.9 + i * 3.1) < 1.8 else 0), 0)); size = Q.uniform(1.45, 1.75)
+            if i: palms.append((q.x, q.y, .07, size))  # the first pair would hide the signs
         for i in range(9): lamppost(g, s * 1.2, -9.6 + i * 3.1, .95)
         for i in range(9):
             q = m @ Vector((s * Q.uniform(4.8, 11), Q.uniform(-13, 22), 0)); trees.append((q.x, q.y, .02, Q.uniform(1, 1.7)))
@@ -415,7 +424,7 @@ def chula(g):
             pts = [(s * 3 - 1, y - 1.1), (s * 3 + 1, y - 1.1), (s * 3 + 1, y + .5), (s * 3 - 1, y + .5)]
             for a in pts: g.cyl(*a, .014, z, z + .72, '#4a3a2c', n=4)
             for a, b in zip(pts, pts[1:] + pts[:1]):
-                pa, pb = (*a, z + .72), (*b, z + .72); tube(g, sag(pa, pb, .1, 5), .005, '#3c3a38', 3); [lamp(m, *p, 15) for p in sag(pa, pb, .1, 9)[1:-1]]
+                pa, pb = (*a, z + .72), (*b, z + .72); tube(g, sag(pa, pb, .1, 5), .011, '#3c3a38', 3); [lamp(m, *p, 15) for p in sag(pa, pb, .1, 9)[1:-1]]
             lamp(m, s * 3, y - .3, z + .75, 12)
             for k in range(5): g.box(s * 3 - .8 + k * .4, y - 1.17, .3, .1, z, z + .13, '#8a5a3c', top='#6d8a44')
     # paper flags and bulbs strung over the avenue
@@ -428,7 +437,7 @@ def chula(g):
             for i, (p, q) in enumerate(zip(run, run[1:])):
                 u = .012; quad = [(p[0] + u, p[1], p[2] - .15), (q[0] - u, q[1], q[2] - .15), (q[0] - u, q[1], q[2]), (p[0] + u, p[1], p[2])]; g.poly([(X, Y - .004, Z) for X, Y, Z in quad], flags[i % 6]); g.poly([(X, Y + .004, Z) for X, Y, Z in quad[::-1]], flags[i % 6])
     # neon over the shop doors, facing up the street
-    for s, y, word, col in ((-1, 4.3, 'TACOS', '#ff7a5c'), (1, 1.5, 'CAFE', '#7fe6d8'), (-1, -5.2, 'PAN', '#ffd27a'), (1, -5.2, 'DISCOS', '#ff8fc0'), (-1, 1.5, 'CINE', '#9fc6ff')):
+    for s, y, word, col in ((-1, 1.5, 'TACOS', '#ff7a5c'), (1, 1.5, 'CAFE', '#7fe6d8'), (-1, -7.2, 'PAN', '#ffd27a'), (1, -7.2, 'DISCOS', '#ff8fc0'), (-1, 7.4, 'CINE', '#9fc6ff')):
         w = len(word) * .135 + .1; x = s * (1.86 - w / 2); g.box(x, y, w, .05, .92, 1.2, '#22242b', base=True); lettering(g, m @ Matrix.Translation((x, y - .026, .97)), word, .18, .012, col, W=.1, t=.03, gap=.035); lamp(m, x, y - .2, 1.05, 11)
     for k in range(9): g.box(-.86 + k * .215, -1.5, .12, .5, .02, .028, '#eee6d4')
     # parked and passing cars

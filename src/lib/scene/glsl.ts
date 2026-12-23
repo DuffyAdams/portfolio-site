@@ -83,7 +83,7 @@ void main() {
     col = mix(base * light, vCol * 1.15, smoothstep(.15, .7, uNight) * .8) + sky(R) * (.035 + .5 * pow(1. - max(dot(-V, up), 0.), 4.)) * mix(smoothstep(.05, .6, dot(light, vec3(.33))), .6, uNight);
   }
   #endif
-  if (style == 6) col = vCol * mix(light, vec3(1.), smoothstep(.1, .5, uNight)) * (1. + 1.7 * smoothstep(.1, .7, uNight));
+  if (style == 6) col = vCol * mix(light, vec3(1.), smoothstep(.1, .5, uNight)) * (1. + .75 * smoothstep(.1, .7, uNight));
   else if (style > 0 && style < 6) {
     vec4 r = style == 1 ? vec4(.045, .07, .955, .95) : style == 2 ? vec4(.2, .22, .8, .82)
            : style == 3 ? vec4(-1., .32, 2., .88) : style == 4 ? vec4(.08, .2, .92, .9) : vec4(.3, .32, .7, .74);
@@ -179,6 +179,7 @@ export const skyFragment = /* glsl */ `
 ${common}
 uniform sampler2D uClouds, uGrain; uniform vec3 uMoon, uFlash, uFlashAt, uShootA, uShootB; uniform float uShoot;
 varying vec3 vPos;
+float sea(vec2 p, vec2 at, float size) { return smoothstep(size, size * .45, length(p - at)); }
 void main() {
   vec3 d = normalize(vPos); vec3 c = sky(d);
   // thin high clouds, lit from below by the sun
@@ -193,8 +194,11 @@ void main() {
   float m = dot(d, uMoon);
   if (uNight > .1 && m > .93) { // a full moon comes up in the east as the sun goes down in the west
     if (m > .9995) {
-      vec3 off = d - uMoon; vec2 face = vec2(off.z + off.x * .3, off.y); float seas = 1. - texture2D(uGrain, face * 3.1 + vec2(.62, .18)).g + (texture2D(uGrain, face * 9.).r - .5) * .25;
-      c = mix(c, vec3(.98, .88, .70) * (.50 + .62 * smoothstep(.34, .60, seas)), smoothstep(.99955, .99962, m) * smoothstep(.15, .6, uNight) * (1. - cl * .5));
+      // the dark seas you can pick out by eye, with a little grain for the highlands
+      vec3 off = d - uMoon; vec2 p = vec2(off.z + off.x * .3, off.y) / .0292; vec3 grain = texture2D(uGrain, p * .34).rgb; vec2 e = p + (texture2D(uGrain, p * .16 + .4).rg - .5) * .5;
+      float seas = sea(e, vec2(-.30, .42), .40) + sea(e, vec2(.24, .36), .25) + sea(e, vec2(.42, .06), .29) + sea(e, vec2(.70, .32), .13) + sea(e, vec2(-.62, .05), .36) + sea(e, vec2(-.22, -.38), .30) + sea(e, vec2(.52, -.24), .15);
+      vec3 face = vec3(1.02, .93, .77) * (1.06 - .52 * min(seas, 1.)) * (.86 + .28 * grain.r) * (1. - .22 * dot(p, p));
+      c = mix(c, face, smoothstep(.99955, .99961, m) * smoothstep(.15, .6, uNight) * (1. - cl * .5));
     }
     c += vec3(.20, .17, .15) * (pow(m, 700.) + .4 * pow(m, 60.)) * smoothstep(.15, .7, uNight);
   }
@@ -353,20 +357,53 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-// Miniature look: blur away from a focus band, plus a light vignette.
-export const lensFragment = /* glsl */ `
-uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uFocus, uAmount; varying vec2 vUv;
+// The lens, in three steps: shrink to half size with the blur radius in alpha, blur, then mix with the sharp picture.
+// Radius is signed (minus is in front of the focus) and 1 is the widest blur, REACH of the picture's height.
+const lens = /* glsl */ `
+#define REACH .0125
+uniform sampler2D tColor, tDepth; uniform float uNear, uFar, uFocus, uZone, uAmount; uniform vec2 uSize; varying vec2 vUv;
+float radius(vec2 uv) {
+  float z = texture2D(tDepth, uv).r, d = uNear * uFar / (uFar - z * (uFar - uNear)), off = 1. - uFocus / d;
+  off = off < 0. ? min(off + uZone, 0.) * .75 : max(off - uZone, 0.) / max(1. - uZone, .2);
+  return clamp(off * uAmount, -1., 1.) * (z > .99999 ? .45 : 1.); // moon, stars and clouds stay a little clearer
+}`;
+export const shrinkFragment = /* glsl */ `
+${lens}
 void main() {
-  float k = smoothstep(.16, .62, abs(vUv.y - uFocus)) * uAmount; vec3 c = texture2D(tDiffuse, vUv).rgb;
-  if (k > .01) {
-    float w = 1.;
-    for (int i = 1; i < 20; i++) {
-      float a = float(i) * 2.39996, r = sqrt(float(i) / 20.) * k * uRes.y * .0105;
-      c += texture2D(tDiffuse, vUv + vec2(cos(a), sin(a)) * r / uRes).rgb; w += 1.;
-    }
-    c /= w;
+  vec2 o = .5 / uSize; vec4 r = vec4(radius(vUv + o * vec2(-1., -1.)), radius(vUv + o * vec2(1., -1.)), radius(vUv + o * vec2(-1., 1.)), radius(vUv + o * vec2(1., 1.)));
+  float near = min(min(r.x, r.y), min(r.z, r.w)), far = max(max(r.x, r.y), max(r.z, r.w));
+  gl_FragColor = vec4(min(texture2D(tColor, vUv).rgb, vec3(14.)), near < -.02 ? near : far);
+}`;
+export const blurFragment = /* glsl */ `
+${lens}
+uniform sampler2D tHalf;
+void main() {
+  vec4 mid = texture2D(tHalf, vUv); float own = abs(mid.a), reach = own;
+  float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2832; // hides the sample pattern
+  vec2 aspect = vec2(uSize.y / uSize.x, 1.) * REACH;
+  // Look around for anything in front that is blurred enough to spill over this point, so every sample lands where it counts.
+  for (int i = 0; i < 12; i++) { float r = i < 5 ? .3 : .8, a = float(i) * 2.39996 + turn, n = -texture2D(tHalf, vUv + vec2(cos(a), sin(a)) * r * aspect).a; if (n > r * .8) reach = max(reach, n); }
+  if (reach < .05) { gl_FragColor = vec4(mid.rgb, 0.); return; }
+  vec3 sum = mid.rgb; float w = 1., front = 0., soft = max(1.2 / (REACH * uSize.y), reach * .12);
+  for (int i = 1; i <= TAPS; i++) {
+    float r = sqrt(float(i) / float(TAPS)) * reach, a = float(i) * 2.39996 + turn; vec4 s = texture2D(tHalf, vUv + vec2(cos(a), sin(a)) * r * aspect);
+    // Things behind this point can't blur over it more than it is blurred itself.
+    float size = s.a > mid.a + .02 ? min(abs(s.a), own * 1.5) : abs(s.a), k = smoothstep(r - soft, r + soft, size);
+    sum += mix(sum / w, s.rgb, k); w += 1.; if (s.a < -.02) front += k * min(1., reach * reach / (s.a * s.a));
   }
+  gl_FragColor = vec4(sum / w, clamp(front / float(TAPS) * 2., 0., 1.));
+}`;
+export const lensFragment = /* glsl */ `
+${lens}
+uniform sampler2D tSoft, tHalf;
+void main() {
+  vec3 c = texture2D(tColor, vUv).rgb;
+  #ifndef SHARP
+  vec2 o = 1.5 / uSize; vec4 s = (texture2D(tSoft, vUv + o) + texture2D(tSoft, vUv - o) + texture2D(tSoft, vUv + vec2(o.x, -o.y)) + texture2D(tSoft, vUv + vec2(-o.x, o.y))) * .25; c = mix(c, s.rgb, max(smoothstep(.5, 2.4, max(abs(radius(vUv)), -texture2D(tHalf, vUv).a) * REACH * uSize.y), s.a));
+  #endif
+  #ifdef VIGNETTE
   vec2 q = vUv - .5; c *= 1. - dot(q, q) * .3;
+  #endif
   gl_FragColor = vec4(c, 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
