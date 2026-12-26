@@ -33,13 +33,16 @@
     padding: 0.85rem var(--gutter); color: var(--ink); transition: background-color 260ms ease, color 260ms ease;
   }
   header.solid { background: rgb(35 29 56 / 0.97); color: var(--paper); }
-  .name { font-weight: 800; font-size: 1.15rem; letter-spacing: -0.01em; white-space: nowrap; }
+  .name { font-weight: 800; font-size: 1.1875rem; letter-spacing: -0.015em; white-space: nowrap; }
   nav { display: none; gap: 1.75rem; margin-left: auto; font-weight: 600; }
   nav a:hover, .contact:hover { text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 2px; }
   .actions { display: flex; align-items: center; gap: 1.1rem; margin-left: auto; }
   .contact { font-weight: 600; }
-  .button { min-height: 2.6rem; padding-inline: 1rem; }
+  .button { --tall: 2.6rem; min-height: var(--tall); padding-inline: 1rem; }
   .solid .button { background: var(--sun); color: var(--ink); }
+  @supports (text-box: trim-both cap alphabetic) {
+    .name, nav a, .contact { padding-block: 0.7rem; text-box: trim-both cap alphabetic; }
+  }
   .skip { position: fixed; left: 1rem; top: -5rem; z-index: 30; background: var(--sun); color: var(--ink); padding: 0.6rem 1rem; font-weight: 700; border-radius: 0.5rem; }
   .skip:focus { top: 1rem; }
   @media (min-width: 52rem) {

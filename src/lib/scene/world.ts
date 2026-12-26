@@ -12,7 +12,8 @@ import { createGrain } from './grain';
 import { loadFigures } from './figures';
 import { createFireworks, createLamps } from './glow';
 import { createLens } from './lens';
-import { asset, loadCity } from './load';
+import { asset, lightmap, opening } from './files';
+import { loadCity } from './load';
 import { createMaps } from './maps';
 import { createScreen } from './screen';
 import { createSignals } from './signals';
@@ -58,12 +59,12 @@ export async function createWorld(canvas: HTMLCanvasElement, options: { small: b
 
   const loader = new TextureLoader();
   const light = async (name: string): Promise<Texture> => {
-    const t = await loader.loadAsync(asset(`${name}${small ? '-m' : ''}.webp`));
+    const t = await loader.loadAsync(lightmap(name, small)); await (t.image as HTMLImageElement).decode?.().catch(() => {}); // unpack it off the main thread
     t.colorSpace = NoColorSpace; t.generateMipmaps = false; t.minFilter = LinearFilter;
     return t;
   };
   // Everything the opening needs. The later stops and the night lighting load once this is on screen.
-  const names = ['city', 'fore', 'laptop', 'bridge'], later = ['beach', 'campus'];
+  const names = opening, later = ['beach', 'campus'];
   const [{ meta, chunks, props }, ...lights] = await Promise.all([
     loadCity(asset('city.bin')), ...names.map(light), document.fonts.load('400 20px Overpass').then(() => null as unknown as Texture)
   ]);
@@ -181,6 +182,14 @@ export async function createWorld(canvas: HTMLCanvasElement, options: { small: b
   // Draw the reflection before the main picture instead of in the middle of it.
   const reflect = water.onBeforeRender as unknown as (r: WebGLRenderer, s: Scene, c: PerspectiveCamera) => void; water.onBeforeRender = () => {};
   track.push(water);
+  // It costs about a quarter of a frame, so it is only redrawn when that would show. The waves over it belong to the water itself and still move every frame.
+  const mirrored = new Vector3(Infinity); let age = 0; water.updateMatrixWorld(); // the first reflection is drawn before the first picture places things
+  function mirrorScene() {
+    // Every third frame while the camera rests, every second while it drifts, and every frame in flight. With reduced motion frames are rare, so each one gets it.
+    const moved = camera.position.distanceTo(mirrored);
+    if (!reduced && ++age < (moved > 0.25 ? 1 : moved > 0.02 ? 2 : 3)) return;
+    age = 0; mirrored.copy(camera.position); reflect.call(water, renderer, scene, camera);
+  }
 
   // ---- the payphone's display
   const lcd = document.createElement('canvas'), lc = lcd.getContext('2d')!; lcd.width = 384; lcd.height = 252; const lcdTexture = keep(new CanvasTexture(lcd)); lcdTexture.colorSpace = SRGBColorSpace; let shown = '';
@@ -300,7 +309,7 @@ export async function createWorld(canvas: HTMLCanvasElement, options: { small: b
     lastWish = wish;
     const beat = (clock * 2.4) % 1; flashers[0].material.opacity = beat < 0.45 ? 1 : 0.05; flashers[1].material.opacity = beat >= 0.5 && beat < 0.95 ? 1 : 0.05;
   }
-  const render = () => { reflect.call(water, renderer, scene, camera); lens.render(); };
+  const render = () => { mirrorScene(); lens.render(); };
 
   let slow = 0, steps = 0, settled = false;
   /** For devices that can't keep up: first the finest extras go, then resolution. */
@@ -315,6 +324,8 @@ export async function createWorld(canvas: HTMLCanvasElement, options: { small: b
   function tick(now: number) {
     frame = 0;
     if (stopped || !visible || document.hidden) return;
+    // A 120 Hz screen gets its full rate while the camera moves. At rest, about 60 frames a second looks the same for half the work.
+    if (!reduced && intro >= 1 && Math.abs(target - progress) < 1e-4 && now - previous < 9.5) return schedule();
     // Real elapsed time, so the opening takes the same few seconds on a slow device.
     const dt = Math.min((now - previous) / 1000, 0.6); previous = now;
     clock += reduced ? 0 : dt;
@@ -367,7 +378,7 @@ export async function createWorld(canvas: HTMLCanvasElement, options: { small: b
   async function loadRest() {
     const rest = await loadCity(asset('stops.bin')); if (stopped) return;
     for (const name of later) {
-      const t = settle(await picture(asset(`${name}${small ? '-m' : ''}.webp`))); if (stopped) return;
+      const t = settle(await picture(lightmap(name, small))); if (stopped) return;
       addChunk(name, rest.chunks[name], t); wake(); await breathe();
     }
     paneMesh.visible = lcdMesh.visible = true;
@@ -376,7 +387,7 @@ export async function createWorld(canvas: HTMLCanvasElement, options: { small: b
     figures = keep(await loadFigures(asset('flex.bin'), meta.stands, sky)); if (stopped) { figures.dispose(); return; }
     scene.add(figures.group); wake();
     for (const name of [...later, ...names]) {
-      const t = settle(await picture(asset(`${name}-n.webp`))); if (stopped) return;
+      const t = settle(await picture(asset(`${name}-n.avif`))); if (stopped) return;
       baked[name].uniforms.uLamps.value = t; await breathe();
     }
     lamplit = true; wake(); await warm(); if (stopped || reduced) return;

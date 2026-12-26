@@ -15,10 +15,10 @@
 
 <style>
   p { font-weight: 500; }
-  ul { margin-top: 0.9rem; display: grid; gap: 0.5rem; font-weight: 500; }
-  li { padding-left: 1.1rem; position: relative; }
-  li::before { content: ''; position: absolute; left: 0; top: 0.68em; width: 0.6rem; height: 2px; background: currentColor; }
-  .tech { margin-top: 1.1rem; font-size: 0.95rem; opacity: 0.85; }
+  ul { margin-top: 0.9rem; display: grid; gap: 0.55rem; font-weight: 500; }
+  li { padding-left: 1.1rem; position: relative; line-height: 1.45; }
+  li::before { content: ''; position: absolute; left: 0; top: 0.64em; width: 0.6rem; height: 2px; background: currentColor; }
+  .tech { margin-top: 1.1rem; font-size: var(--text-small); line-height: 1.45; opacity: 0.85; }
   .row { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 1.5rem; }
   .pale { background: rgb(35 29 56 / 0.1); color: var(--ink); }
   .pale:hover { background: rgb(35 29 56 / 0.18); }

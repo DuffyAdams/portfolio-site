@@ -13,7 +13,7 @@ import city, stops
 from geo import GLOW, normal, squeeze, triangles
 
 args = sys.argv[sys.argv.index('--') + 1:]
-OUT = os.path.join(HERE, '..', 'static', 'scene'); TMP = os.environ.get('SCENE_TMP', '/tmp')
+OUT = os.path.join(HERE, '..', 'static', 'scene'); LIGHT = os.path.join(HERE, 'light'); TMP = os.environ.get('SCENE_TMP', '/tmp')
 SUN = np.array([-.80, -.44, .235]); SUN /= np.linalg.norm(SUN)
 RANGE, NIGHT_RANGE = 5.0, 3.0  # brightest baked values
 
@@ -140,7 +140,7 @@ if args[0] == 'preview':
     sc.render.filepath = args[8]; bpy.ops.render.render(write_still=True); sys.exit()
 
 # ---- bake
-os.makedirs(OUT, exist_ok=True)
+os.makedirs(OUT, exist_ok=True); os.makedirs(LIGHT, exist_ok=True)
 sc.cycles.samples = int(args[1]) if len(args) > 1 else 384
 sc.render.bake.use_pass_direct = sc.render.bake.use_pass_indirect = True; sc.render.bake.use_pass_color = False; sc.render.bake.margin = 6
 only = os.environ.get('ONLY', '').split(',') if os.environ.get('ONLY') else None
@@ -172,7 +172,8 @@ for k, night in [(k, n) for n in (False, True) for k in objs]:
         e = enc if s == size else (enc[::2, ::2] + enc[1::2, ::2] + enc[::2, 1::2] + enc[1::2, 1::2]) / 4
         o = bpy.data.images.new('o', s, s); o.colorspace_settings.name = 'Non-Color'
         o.pixels.foreach_set(np.concatenate([e, np.ones((s, s, 1))], -1).astype(np.float32).ravel())
-        o.filepath_raw = f'{OUT}/{k}{suffix}.webp'; o.file_format = 'WEBP'; o.save(quality=86); bpy.data.images.remove(o)
+        # scripts/encode-light.py turns these into the files the site loads
+        o.filepath_raw = f'{LIGHT}/{k}{suffix}.webp'; o.file_format = 'WEBP'; o.save(quality=86); bpy.data.images.remove(o)
 
 # ---- geometry, y up for three.js: (x, y, z) -> (x, z, -y)
 def yup(p): return np.stack([p[:, 0], p[:, 2], -p[:, 1]], 1)

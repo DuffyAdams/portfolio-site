@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, type Snippet } from 'svelte';
   import { links, projects } from '$lib/content';
+  import { smallScreen } from '$lib/scene/files';
   import type { World } from '$lib/scene/world';
   import ProjectText from './ProjectText.svelte';
 
@@ -68,7 +69,7 @@
         const { createWorld } = await import('$lib/scene/world');
         if (gone) return;
         world = await createWorld(canvas, {
-          small: matchMedia('(max-width: 52rem), (pointer: coarse)').matches,
+          small: matchMedia(smallScreen).matches,
           reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
           onReady: () => (state = 'ready')
         });
@@ -107,7 +108,7 @@
   <section class="first" data-shot="0">
     <div class="copy">
       <h1>Duffy <br />Adams</h1>
-      <p class="lead">Full-stack engineer in San Diego. I build things when little problems bug me enough.</p>
+      <p class="lead"><strong>Full-stack engineer in San Diego.</strong> I build things when little problems bug me enough.</p>
       <div class="row">
         <a class="button" href="#projects">See my projects</a>
         <a class="button pale" href={links.resume} download={links.resumeFileName}>Download resume</a>
@@ -119,7 +120,7 @@
     <div class="copy card" data-shot="1">
       <h2>I ship the whole app.</h2>
       <p>Interface, database, server, and the boring checks that keep it all working.</p>
-      <p>I direct AI coding agents to move fast, then test what they hand me the way I test software at my day job. Which models? Whatever is winning this month. I'm always digging through the benchmarks, and I built my own lab to compare them.</p>
+      <p>I direct AI coding agents to move fast, then test what they hand me the way I test software at my day job. Which models? Whatever is winning this month. I’m always digging through the benchmarks, and I built my own lab to compare them.</p>
     </div>
   </section>
 
@@ -160,7 +161,7 @@
       <img class="me" src="/assets/sdsu-profile-pic.webp" alt="Duffy in an SDSU graduation gown on campus" loading="lazy" />
       <h2>About me</h2>
       <p>I finished my computer science degree at SDSU in May 2026. I did tech support at ICSolutions while I worked through school, first at Southwestern and then here, fixing phones, tablets, and kiosks.</p>
-      <p>The more I fixed other people's systems, the more I wanted to build my own tools.</p>
+      <p>The more I fixed other people’s systems, the more I wanted to build my own tools.</p>
     </div>
   </section>
 
@@ -168,7 +169,7 @@
     <div class="copy card" data-shot="10">
       <h2>Before that, Chula Vista</h2>
       <p>My family got me into tech when I was young, and it stuck. Part of why I do this is to keep that going. I also spent six years at the Chick-fil-A down here, which is where I learned to run a shift and train people.</p>
-      <p>These days I'm on the QA team at ICS, and I build stuff the rest of the time. I care more about useful than impressive. Outside of code, I've been training for over ten years, which is pretty much how FLEX happened.</p>
+      <p>These days I’m on the QA team at ICS, and I build stuff the rest of the time. I care more about useful than impressive. Outside of code, I’ve been training for over ten years, which is pretty much how FLEX happened.</p>
     </div>
   </section>
 
@@ -176,7 +177,7 @@
 
   <footer data-shot="11">
     <div class="talk" id="contact">
-      <h2>Hiring? <br />Let's talk.</h2>
+      <h2>Hiring? <br />Let’s talk.</h2>
       <p><a class="mail" href={links.email}>{links.emailAddress}</a></p>
       <div class="row">
         <a class="button sun" href={links.resume} download={links.resumeFileName}>Download resume</a>
@@ -197,20 +198,21 @@
   .ready canvas { opacity: 1; }
   section, footer { position: relative; padding-inline: var(--gutter); }
   .first { min-height: calc(var(--vh, 1svh) * 100); padding-top: clamp(6rem, var(--vh, 1svh) * 17, 11rem); }
-  .first .copy { width: min(100%, 24rem); }
+  .first .copy { width: min(100%, 28rem); }
+  .first strong { display: block; font-weight: 750; }
   .copy { width: min(100%, 27rem); }
   .leg { display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--vh, 1svh) * 90); padding-block: calc(var(--vh, 1svh) * 48); }
   .right { align-items: flex-end; }
-  h1 { font-size: clamp(3.4rem, 8vw, 7.4rem); font-weight: 900; line-height: 0.9; letter-spacing: -0.045em; }
-  h2 { font-size: clamp(2.2rem, 3.9vw, 3.3rem); }
+  h1 { font-size: clamp(3.4rem, 0.9rem + 8vw, 9rem); font-weight: 900; line-height: 0.86; letter-spacing: -0.052em; margin-left: -0.05em; }
   .copy p { margin-top: 1.1rem; font-weight: 500; }
-  .lead { font-size: clamp(1.2rem, 1.7vw, 1.4rem); line-height: 1.4; }
+  .lead { font-size: var(--text-lead); line-height: 1.36; letter-spacing: -0.008em; text-wrap: balance; }
+  .card .lead, .lead.card { text-wrap: pretty; }
   .row { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 1.7rem; }
   .button.pale { background: rgb(255 244 230 / 0.72); color: var(--ink); }
   .button.pale:hover { background: var(--paper); }
   .card { padding: 1.7rem 1.8rem 1.8rem; border-radius: 1rem; background: rgb(255 240 226 / 0.93); }
   .copy > .sign + .card { margin-top: 0.8rem; padding-block: 1.3rem 1.4rem; }
-  .sign { font-size: clamp(2rem, 3.5vw, 3rem); }
+  .sign { font-size: clamp(2rem, 1.3rem + 2.1vw, 3.1rem); }
   .copy .card > :global(:first-child), .card > :global(:first-child) { margin-top: 0; }
   .card video, .card img { display: block; width: 100%; height: auto; margin-top: 1.1rem; border-radius: 0.6rem; }
   .card .me { width: 9.5rem; aspect-ratio: 1; object-fit: cover; object-position: 50% 30%; border-radius: 0.8rem; margin: 0 0 1.2rem; }
@@ -221,12 +223,12 @@
   footer { min-height: calc(var(--vh, 1svh) * 148); display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; padding-top: calc(var(--vh, 1svh) * 88); padding-bottom: 1.6rem; color: var(--paper); }
   .flat footer { background: linear-gradient(transparent, rgb(23 21 42 / 0.9) 45%); }
   .talk { width: min(100%, 34rem); scroll-margin-top: calc(var(--vh, 1svh) * 38); }
-  footer h2 { font-size: clamp(3rem, 7vw, 6.2rem); font-weight: 900; line-height: 0.95; letter-spacing: -0.035em; }
-  .mail { display: inline-block; margin-top: 1.3rem; font-size: clamp(1.15rem, 2.2vw, 1.7rem); font-weight: 600; text-decoration: underline; text-decoration-color: var(--sun); text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
+  footer h2 { font-size: var(--text-display); font-weight: 900; line-height: 0.92; letter-spacing: -0.045em; margin-left: -0.03em; }
+  .mail { display: inline-block; margin-top: 1.3rem; font-size: clamp(1.1875rem, 0.95rem + 1vw, 1.6875rem); font-weight: 600; letter-spacing: -0.01em; text-decoration: underline; text-decoration-color: var(--sun); text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
   .mail:hover { color: var(--sun); }
   .button.dark { background: rgb(23 21 42 / 0.82); color: var(--paper); }
   .button.dark:hover { background: #3a3059; }
-  .credit { font-size: 0.95rem; color: var(--soft); max-width: 60ch; }
+  .credit { font-size: var(--text-small); line-height: 1.5; color: var(--soft); max-width: var(--measure); text-wrap: pretty; }
 
   @media (max-width: 52rem) {
     .first { padding-top: 5.5rem; }
@@ -234,7 +236,7 @@
     .leg { padding-block: calc(var(--vh, 1svh) * 75) calc(var(--vh, 1svh) * 55); gap: calc(var(--vh, 1svh) * 120); }
     .card { padding: 1.35rem; }
     h1 { font-size: clamp(3.6rem, 19vw, 5.5rem); }
-    .first .lead { margin-top: 0.8rem; font-size: 1.15rem; }
+    .first .lead { margin-top: 0.9rem; }
     .first .button { padding-inline: 0.95rem; }
     .card .me { width: 7rem; }
     #about { scroll-margin-top: calc(var(--vh, 1svh) * 58); }

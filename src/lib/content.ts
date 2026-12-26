@@ -1,4 +1,4 @@
-// All the site copy lives here so wording changes don't mean digging through components.
+// All the site copy lives here so wording changes don’t mean digging through components.
 
 export const links = {
   email: 'mailto:duffyadams55@gmail.com',
@@ -26,9 +26,9 @@ export type Project = {
 export const projects: Project[] = [
   {
     title: 'FLEX',
-    hook: "I've trained for over ten years and every workout app I tried was almost right. So I built the one I actually wanted to use.",
+    hook: "I’ve trained for over ten years and every workout app I tried was almost right. So I built the one I actually wanted to use.",
     description:
-      "Plan routines, log sets fast, and snap a photo of your plate to track what you eat. It works offline at the gym and syncs when you're back online. It started as two apps. I merged my food journal, FoodNotes, into it.",
+      "Plan routines, log sets fast, and snap a photo of your plate to track what you eat. It works offline at the gym and syncs when you’re back online. It started as two apps. I merged my food journal, FoodNotes, into it.",
     highlights: [
       '1,216 built-in exercises, each shown by a 3D figure you can turn',
       'Offline-first logging with Dexie and IndexedDB, synced through Supabase',
@@ -43,7 +43,7 @@ export const projects: Project[] = [
   },
   {
     title: 'San Diego Traffic Watch',
-    hook: 'I got tired of sitting in traffic with no idea what was going on. Knowing why it stopped won\'t make it move, but it helps you decide what to do.',
+    hook: 'I got tired of sitting in traffic with no idea what was going on. Knowing why it stopped won’t make it move, but it helps you decide what to do.',
     description:
       'A live feed and map of traffic and emergency incidents around San Diego County. It pulls from CHP, SDPD, and SDFD every 15 seconds and turns cryptic dispatch notes into plain-English summaries.',
     highlights: [
@@ -56,7 +56,7 @@ export const projects: Project[] = [
     demoLabel: 'Live app',
     githubHref: 'https://github.com/DuffyAdams/san-diego-traffic-watch',
     preview: '/assets/traffic-project-preview-202609.mp4',
-    previewPoster: '/assets/traffic-project-preview-202609.jpg',
+    previewPoster: '/assets/traffic-project-preview-202609.webp',
   },
   {
     title: 'DialDev',
@@ -66,13 +66,13 @@ export const projects: Project[] = [
     highlights: [
       'Native SIP through Baresip, plus WebRTC accounts through SIP.js',
       'Activity log for SIP signaling, RFC 4733 DTMF, and live call captions',
-      "Checks the download's SHA-256 and code signature before every update"
+      "Checks the download’s SHA-256 and code signature before every update"
     ],
     tech: ['Electron', 'React', 'TypeScript', 'Baresip', 'SIP.js'],
     demoHref: 'https://github.com/DuffyAdams/DialDev/releases/latest',
     demoLabel: 'Download for Mac',
     githubHref: 'https://github.com/DuffyAdams/DialDev',
-    preview: '/assets/dialdev-overview-202610.jpg',
+    preview: '/assets/dialdev-overview-202610.webp',
   }
 ];
 
@@ -89,12 +89,12 @@ export const sideProjects: SideProject[] = [
   {
     title: 'ADE',
     kind: 'Mac app',
-    blurb: "My own app for directing Claude and Codex agents, with a diff for every change and one-click undo. It's the one on the laptop at the top of this page."
+    blurb: "My own app for directing Claude and Codex agents, with a diff for every change and one-click undo. It’s the one on the laptop at the top of this page."
   },
   {
     title: 'SDSU RateMyProfessors',
     kind: 'Chrome extension',
-    blurb: "Puts professor ratings right on SDSU's class search page, so you don't lose a seat while you go look them up.",
+    blurb: "Puts professor ratings right on SDSU’s class search page, so you don’t lose a seat while you go look them up.",
     href: 'https://chromewebstore.google.com/detail/sdsu-ratemyprofessor-inte/egenkkldeacjpnlcniegnahlgffehijl',
     hrefLabel: 'Web Store',
     githubHref: 'https://github.com/DuffyAdams/RMPIntegration-SDSU'
@@ -107,7 +107,7 @@ export const sideProjects: SideProject[] = [
   {
     title: 'Codex Usage Tracker',
     kind: 'Chrome extension',
-    blurb: "Shows whether I'm burning through my Codex limit faster than the reset clock is ticking.",
+    blurb: "Shows whether I’m burning through my Codex limit faster than the reset clock is ticking.",
     githubHref: 'https://github.com/DuffyAdams/codex-usage-tracker'
   },
   {
@@ -198,7 +198,7 @@ export const jobs: Job[] = [
     bullets: [
       'Fixed whatever broke (hardware, software, accounts, connectivity), swapped and configured devices myself, and worked with support teams, facility staff, and investigators to get it sorted.',
       'Kept tickets, grievances, and complaints moving in Jira and ServiceNow, and wrote the weekly reports on how everything was running.',
-      "Led the facility-wide tablet rollout: setup, training staff, tracking issues, and supporting it after launch. It helped grow the facility's communication revenue a lot."
+      "Led the facility-wide tablet rollout: setup, training staff, tracking issues, and supporting it after launch. It helped grow the facility’s communication revenue a lot."
     ]
   },
   {
