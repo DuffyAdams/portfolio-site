@@ -15,7 +15,8 @@ export type Project = {
   hook: string;
   description: string;
   tech: string[];
-  highlights: string[];
+  /** The part to set in bold, then the rest of the line. */
+  highlights: [string, string][];
   demoHref?: string;
   demoLabel?: string;
   githubHref?: string;
@@ -30,10 +31,10 @@ export const projects: Project[] = [
     description:
       "Plan routines, log sets fast, and snap a photo of your plate to track what you eat. It works offline at the gym and syncs when you’re back online. It started as two apps. I merged my food journal, FoodNotes, into it.",
     highlights: [
-      '1,216 built-in exercises, each shown by a 3D figure you can turn',
-      'Offline-first logging with Dexie and IndexedDB, synced through Supabase',
-      'AI planner for programs, and calorie and macro estimates from a meal photo',
-      'Built solo, with 750+ unit tests plus Playwright checks before a release'
+      ['1,216 built-in exercises,', 'each shown by a 3D figure you can turn'],
+      ['Offline-first logging', 'with Dexie and IndexedDB, synced through Supabase'],
+      ['AI planner for programs,', 'and calorie and macro estimates from a meal photo'],
+      ['Built solo,', 'with 750+ unit tests plus Playwright checks before a release']
     ],
     tech: ['Svelte 5', 'TypeScript', 'Dexie.js', 'Supabase', 'OpenRouter', 'Capacitor', 'Playwright', 'PWA'],
     demoHref: 'https://flexapp.dev/',
@@ -47,9 +48,9 @@ export const projects: Project[] = [
     description:
       'A live feed and map of traffic and emergency incidents around San Diego County. It pulls from CHP, SDPD, and SDFD every 15 seconds and turns cryptic dispatch notes into plain-English summaries.',
     highlights: [
-      'Flask backend with scrapers that run every 15 seconds and retire stale incidents',
-      'Svelte frontend with MapLibre maps, live stats, likes, and comments',
-      'I deploy and maintain it myself on a Linux VPS with NGINX and systemd'
+      ['Flask backend', 'with scrapers that run every 15 seconds and retire stale incidents'],
+      ['Svelte frontend', 'with MapLibre maps, live stats, likes, and comments'],
+      ['I deploy and maintain it myself', 'on a Linux VPS with NGINX and systemd']
     ],
     tech: ['Python', 'Flask', 'Svelte', 'SQLite', 'OpenRouter', 'MapLibre', 'NGINX'],
     demoHref: 'https://traffic-app.duffyadams.com/',
@@ -64,9 +65,9 @@ export const projects: Project[] = [
     description:
       'Run a few SIP accounts side by side and get a timeline of every SIP message, DTMF digit, and transcribed prompt. It ships as a Mac app that updates itself.',
     highlights: [
-      'Native SIP through Baresip, plus WebRTC accounts through SIP.js',
-      'Activity log for SIP signaling, RFC 4733 DTMF, and live call captions',
-      "Checks the download’s SHA-256 and code signature before every update"
+      ['Native SIP through Baresip,', 'plus WebRTC accounts through SIP.js'],
+      ['Activity log', 'for SIP signaling, RFC 4733 DTMF, and live call captions'],
+      ['Checks the download’s SHA-256 and code signature', 'before every update']
     ],
     tech: ['Electron', 'React', 'TypeScript', 'Baresip', 'SIP.js'],
     demoHref: 'https://github.com/DuffyAdams/DialDev/releases/latest',
@@ -171,7 +172,8 @@ export type Job = {
   dates: string;
   current?: boolean;
   summary: string;
-  bullets: string[];
+  /** The part to set in bold, then the rest of the line. */
+  bullets: [string, string][];
 };
 
 export const jobs: Job[] = [
@@ -184,8 +186,8 @@ export const jobs: Job[] = [
     summary:
       'In September I moved from the field side over to the QA team. Same company, different side of the work, and a lot more time hunting bugs on purpose.',
     bullets: [
-      'I test The ENFORCER, the call control, recording, and investigations platform ICSolutions makes for correctional facilities.',
-      'I also test the public ICSolutions websites, plus the internal sites and tools our teams use.'
+      ['I test The ENFORCER,', 'the call control, recording, and investigations platform ICSolutions makes for correctional facilities.'],
+      ['I also test the public ICSolutions websites,', 'plus the internal sites and tools our teams use.']
     ]
   },
   {
@@ -196,9 +198,9 @@ export const jobs: Job[] = [
     summary:
       'I was the on-site tech person at a correctional facility for everything ICS runs there: inmate phones, tablets, kiosks, and the network gear behind them.',
     bullets: [
-      'Fixed whatever broke (hardware, software, accounts, connectivity), swapped and configured devices myself, and worked with support teams, facility staff, and investigators to get it sorted.',
-      'Kept tickets, grievances, and complaints moving in Jira and ServiceNow, and wrote the weekly reports on how everything was running.',
-      "Led the facility-wide tablet rollout: setup, training staff, tracking issues, and supporting it after launch. It helped grow the facility’s communication revenue a lot."
+      ['Fixed whatever broke', '(hardware, software, accounts, connectivity), swapped and configured devices myself, and worked with support teams, facility staff, and investigators to get it sorted.'],
+      ['Kept tickets, grievances, and complaints moving', 'in Jira and ServiceNow, and wrote the weekly reports on how everything was running.'],
+      ['Led the facility-wide tablet rollout:', 'setup, training staff, tracking issues, and supporting it after launch. It helped grow the facility’s communication revenue a lot.']
     ]
   },
   {

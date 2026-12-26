@@ -47,16 +47,17 @@
             <li>
               <p class="dates">{job.dates}</p>
               <div>
-                <h3>{job.role}, <span>{job.company}</span></h3>
-                <p>{job.summary}</p>
-                {#if job.bullets.length}<ul>{#each job.bullets as b}<li>{b}</li>{/each}</ul>{/if}
+                <h3>{job.role}</h3>
+                <p class="place">{job.company}, {job.location}</p>
+                <p class="summary">{job.summary}</p>
+                {#if job.bullets.length}<ul>{#each job.bullets as b}<li><strong>{b[0]}</strong> {b[1]}</li>{/each}</ul>{/if}
               </div>
             </li>
           {/each}
           {#each education as school}
             <li>
               <p class="dates">{school.dates}</p>
-              <div><h3>{school.degree}, <span>{school.school}</span></h3></div>
+              <div><h3>{school.degree}</h3><p class="place">{school.school}</p></div>
             </li>
           {/each}
         </ol>
@@ -75,27 +76,31 @@
 </main>
 
 <style>
-  .body { padding-block: clamp(5rem, 9vw, 8rem); display: grid; gap: clamp(5rem, 10vw, 8.5rem); }
+  .body { padding-block: clamp(5rem, 9vw, 8rem); display: grid; gap: clamp(6rem, 11vw, 9.5rem); }
   section { scroll-margin-top: 6rem; }
+  h2 { font-size: var(--text-section); line-height: 0.86; letter-spacing: -0.018em; margin-left: -0.03em; }
   p { color: var(--soft); max-width: var(--measure); }
-  .small { margin-top: 2.5rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 2.4rem 3rem; }
-  h3 span { font-weight: 450; color: var(--soft); }
-  .kind { font-size: var(--text-small); font-weight: 600; color: var(--sun); }
-  .small li > p:not(.kind) { margin-top: 0.5rem; }
+  .small { margin-top: clamp(2.5rem, 4vw, 3.5rem); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 2.6rem 3rem; }
+  .small li { padding-top: 1rem; border-top: 1px solid var(--line); }
+  .kind { margin-top: 0.3rem; font-weight: 700; color: var(--sun); }
+  .small li > p:not(.kind) { margin-top: 0.7rem; }
   .links { display: flex; gap: 1.2rem; font-weight: 700; color: var(--paper); }
   .links a { text-decoration: underline; text-decoration-color: var(--sun); text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
   .links a:hover { color: var(--sun); }
-  .jobs { margin-top: 2.5rem; display: grid; }
-  .jobs > li { display: grid; gap: 0.4rem 2.5rem; padding-block: 1.8rem; border-top: 1px solid var(--line); }
-  .jobs h3 + p { margin-top: 0.5rem; }
-  .jobs ul { margin-top: 1rem; display: grid; gap: 0.55rem; max-width: var(--measure); color: var(--soft); }
-  .jobs ul li { position: relative; padding-left: 1.1rem; }
-  .jobs ul li::before { content: ''; position: absolute; left: 0; top: 0.7em; width: 0.6rem; height: 2px; background: var(--sun); }
-  .dates { font-size: var(--text); line-height: calc(1.25 * var(--text-title)); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--sun); }
-  .skills { margin-top: 2.2rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.6rem 3rem; }
-  dt { font-weight: 750; font-size: var(--text-title); line-height: 1.25; letter-spacing: -0.012em; }
-  dd { color: var(--soft); margin: 0.2rem 0 0; }
+  .jobs { margin-top: clamp(2.5rem, 4vw, 3.5rem); display: grid; }
+  .jobs > li { display: grid; gap: 0.5rem 2.5rem; padding-block: 1.6rem 2.6rem; border-top: 1px solid var(--line); }
+  .jobs h3 { font-size: clamp(2rem, 1.6rem + 1.2vw, 2.625rem); line-height: 1; }
+  .place { margin-top: 0.4rem; font-weight: 700; color: var(--paper); }
+  .summary { margin-top: 1.1rem; font-size: 1.3125rem; line-height: 1.42; color: var(--paper); max-width: 34em; }
+  .jobs ul { margin-top: 1.2rem; display: grid; gap: 0.8rem; max-width: var(--measure); color: var(--soft); }
+  .jobs ul strong { font-weight: 700; color: var(--paper); }
+  .dates { font-family: var(--font-display); font-size: var(--text-title); font-weight: 800; line-height: 1; color: var(--sun); }
+  .skills { margin-top: clamp(2.5rem, 4vw, 3.5rem); }
+  .skills > div { display: grid; gap: 0.35rem 2.5rem; padding-block: 1.1rem; border-top: 1px solid var(--line); }
+  dd { margin: 0; font-size: 1.3125rem; line-height: 1.4; color: var(--soft); }
   @media (min-width: 60rem) {
-    .jobs > li { grid-template-columns: 13rem 1fr; }
+    .jobs > li, .skills > div { grid-template-columns: 16rem 1fr; }
+    .dates { padding-top: 0.35rem; }
+    .skills > div { align-items: baseline; }
   }
 </style>

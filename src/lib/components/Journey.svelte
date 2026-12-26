@@ -197,20 +197,21 @@
   canvas { opacity: 0; transition: opacity 700ms ease; }
   .ready canvas { opacity: 1; }
   section, footer { position: relative; padding-inline: var(--gutter); }
-  .first { min-height: calc(var(--vh, 1svh) * 100); padding-top: clamp(6rem, var(--vh, 1svh) * 17, 11rem); }
+  .first { min-height: calc(var(--vh, 1svh) * 100); padding-top: clamp(6rem, var(--vh, 1svh) * 15, 10rem); }
   .first .copy { width: min(100%, 28rem); }
-  .first strong { display: block; font-weight: 750; }
-  .copy { width: min(100%, 27rem); }
+  .first .lead { margin-top: 1.5rem; }
+  .first strong { display: block; font-weight: 700; }
+  .copy { width: min(100%, 28rem); }
   .leg { display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--vh, 1svh) * 90); padding-block: calc(var(--vh, 1svh) * 48); }
   .right { align-items: flex-end; }
-  h1 { font-size: clamp(3.4rem, 0.9rem + 8vw, 9rem); font-weight: 900; line-height: 0.86; letter-spacing: -0.052em; margin-left: -0.05em; }
+  h1 { font-size: clamp(4.5rem, 1.2rem + 9.2vw, 11rem); line-height: 0.8; letter-spacing: -0.022em; margin-left: -0.035em; }
   .copy p { margin-top: 1.1rem; font-weight: 500; }
-  .lead { font-size: var(--text-lead); line-height: 1.36; letter-spacing: -0.008em; text-wrap: balance; }
+  .lead { font-size: var(--text-lead); line-height: 1.32; letter-spacing: -0.005em; text-wrap: balance; }
   .card .lead, .lead.card { text-wrap: pretty; }
   .row { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 1.7rem; }
   .button.pale { background: rgb(255 244 230 / 0.72); color: var(--ink); }
   .button.pale:hover { background: var(--paper); }
-  .card { padding: 1.7rem 1.8rem 1.8rem; border-radius: 1rem; background: rgb(255 240 226 / 0.93); }
+  .card { padding: 1.7rem 1.8rem 1.8rem; border-radius: 1rem; background: rgb(255 240 226 / 0.96); }
   .copy > .sign + .card { margin-top: 0.8rem; padding-block: 1.3rem 1.4rem; }
   .sign { font-size: clamp(2rem, 1.3rem + 2.1vw, 3.1rem); }
   .copy .card > :global(:first-child), .card > :global(:first-child) { margin-top: 0; }
@@ -223,8 +224,8 @@
   footer { min-height: calc(var(--vh, 1svh) * 148); display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; padding-top: calc(var(--vh, 1svh) * 88); padding-bottom: 1.6rem; color: var(--paper); }
   .flat footer { background: linear-gradient(transparent, rgb(23 21 42 / 0.9) 45%); }
   .talk { width: min(100%, 34rem); scroll-margin-top: calc(var(--vh, 1svh) * 38); }
-  footer h2 { font-size: var(--text-display); font-weight: 900; line-height: 0.92; letter-spacing: -0.045em; margin-left: -0.03em; }
-  .mail { display: inline-block; margin-top: 1.3rem; font-size: clamp(1.1875rem, 0.95rem + 1vw, 1.6875rem); font-weight: 600; letter-spacing: -0.01em; text-decoration: underline; text-decoration-color: var(--sun); text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
+  footer h2 { font-size: var(--text-display); line-height: 0.84; letter-spacing: -0.018em; margin-left: -0.03em; }
+  .mail { display: inline-block; margin-top: 1.3rem; font-size: clamp(1.1875rem, 0.95rem + 1vw, 1.6875rem); font-weight: 700; letter-spacing: -0.01em; text-decoration: underline; text-decoration-color: var(--sun); text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
   .mail:hover { color: var(--sun); }
   .button.dark { background: rgb(23 21 42 / 0.82); color: var(--paper); }
   .button.dark:hover { background: #3a3059; }
@@ -235,8 +236,8 @@
     .leg .copy { width: 100%; }
     .leg { padding-block: calc(var(--vh, 1svh) * 75) calc(var(--vh, 1svh) * 55); gap: calc(var(--vh, 1svh) * 120); }
     .card { padding: 1.35rem; }
-    h1 { font-size: clamp(3.6rem, 19vw, 5.5rem); }
-    .first .lead { margin-top: 0.9rem; }
+    h1 { font-size: clamp(4.5rem, 27vw, 8rem); }
+    .first .lead { margin-top: 1.25rem; }
     .first .button { padding-inline: 0.95rem; }
     .card .me { width: 7rem; }
     #about { scroll-margin-top: calc(var(--vh, 1svh) * 58); }
